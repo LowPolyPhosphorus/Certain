@@ -1,0 +1,55 @@
+import { ipcMain } from 'electron'
+import { getDb } from './db'
+import { addAccount, syncAccount } from './imap'
+
+export function registerIpc(): void {
+    ipcMain.handle('accounts:list', () => {
+        return getDb()
+            .prepare('SELECT id, name, email, imap_host, imap_port, username FROM accounts ORDER BY id DESC')
+            .all()
+    })
+
+    ipcMain.handle('accounts:add', async (_e, input) => {
+        const id = await addAccount(input)
+        return { id }
+    })
+
+    ipcMain.handle('mail:sync', async (_e, accountId: number) => {
+        return await syncAccount(accountId)
+    })
+
+    ipcMain.handle('messages:list', (_e, accountId?: number) => {
+        if (accountId) {
+            return getDb()
+                .prepare(
+                    `SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_id
+                    FROM messages m WHERE m.account_id = ? ORDER BY m.date DESC LIMIT 200`
+                )
+                .all(accountId)
+        }
+        return getDb()
+            .prepare(
+                `SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_id
+                FROM messages m ORDER BY m.date DESC LIMIT 200`
+            )
+            .all()
+    })
+
+    ipcMain.handle('messages:get', (_e, id: number) => {
+        return getDb().prepare('SELECT * FROM messages WHERE id = ?').get(id)
+    })
+
+    ipcMain.handle('layout:get', () => {
+        const row = getDb().prepare("SELECT value FROM settings WHERE key = 'layout'").get() as
+            | { value: string }
+            | undefined
+        return row ? JSON.parse(row.value) : null
+    })
+
+    ipcMain.handle('layout:save', (_e, layout: unknown) => {
+        getDb()
+            .prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('layout', ?)")
+            .run(JSON.stringify(layout))
+        return { ok: true }
+    })
+}
