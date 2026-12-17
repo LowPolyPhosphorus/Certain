@@ -1,12 +1,16 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
-// Custom APIs for renderer
-const api = {}
+const api = {
+  listAccounts: () => ipcRenderer.invoke('accounts:list'),
+  addAccount: (input: unknown) => ipcRenderer.invoke('accounts:add', input),
+  syncAccount: (accountId: number) => ipcRenderer.invoke('mail:sync', accountId),
+  listMessages: (accountId?: number) => ipcRenderer.invoke('messages:list', accountId),
+  getMessage: (id: number) => ipcRenderer.invoke('messages:get', id),
+  getLayout: () => ipcRenderer.invoke('layout:get'),
+  saveLayout: (layout: unknown) => ipcRenderer.invoke('layout:save', layout)
+}
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', electronAPI)
