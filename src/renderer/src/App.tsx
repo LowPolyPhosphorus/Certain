@@ -169,7 +169,7 @@ function App(): React.JSX.Element {
             </select>
             <input placeholder="To" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} required />
             <input placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} required />
-            <textarea placeholder="Message" value={compose.subject} onChange={(e) => setCompose({ ...compose, text: e.target.value })} rows={6} required />
+            <textarea placeholder="Message" value={compose.text} onChange={(e) => setCompose({ ...compose, text: e.target.value })} rows={6} required />
             <button type="submit" disabled={busy}>Send</button>
           </form>
           <div className="status">{status}</div>

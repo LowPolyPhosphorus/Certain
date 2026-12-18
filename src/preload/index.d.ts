@@ -48,7 +48,7 @@ export interface Api {
   getMessage: (id: number) => Promise<MessageRow | null>
   getLayout: () => Promise<unknown | null>
   saveLayout: (layout: unknown) => Promise<{ ok: true }>
-  sendMail: (input: SendInput) => Promise<{ ok: truee }>
+  sendMail: (input: SendInput) => Promise<{ ok: true }>
 }
 
 declare global {
