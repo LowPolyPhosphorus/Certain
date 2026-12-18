@@ -119,7 +119,7 @@ function App(): React.JSX.Element {
       setCompose({ to: '', subject: '', text: '' })
       setStatus('Sent.')
     } catch (err) {
-      setStatus('Send error: ${String(err)}')
+      setStatus(`Send error: ${String(err)}`)
     } finally {
       setBusy(false)
     }
@@ -128,6 +128,21 @@ function App(): React.JSX.Element {
   async function openMessage(id: number): Promise<void> {
     const m = await window.api.getMessage(id)
     setSelected(m)
+  }
+
+  async function onToggleSeen(): Promise<void> {
+    if (!selected) return
+    const next = selected.seen ? false: true
+    setBusy(true)
+    try {
+      await window.api.setMessageSeen(selected.id, next)
+      setSelected({ ...selected, seen: next ? 1 : 0 })
+      await refresh()
+    } catch (err) {
+      setStatus('Error: ${String(err)}')
+    } finally {
+      setBusy(false)
+    }
   }
 
   function renderPanel(id: PanelId): React.JSX.Element {
@@ -156,7 +171,7 @@ function App(): React.JSX.Element {
             <input placeholder="SMTP host" value={form.smtpHost} onChange={(e) => setForm({ ...form, smtpHost: e.target.value })} required />
             <input placeholder="SMTP port" type="number" value={form.smtpPort} onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })} required />
             <input placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
-            <input placeholder="Password / app password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value})} required />
+            <input type="password" placeholder="Password / app password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value})} autoCapitalize="off" autoCorrect="off" spellCheck={false} required />
             <button type="submit" disabled={busy}>Add account</button>
           </form>
           <form className="account-form" onSubmit={onSend}>
@@ -198,6 +213,9 @@ function App(): React.JSX.Element {
           <div className="msg-subject big">{selected.subject}</div>
           <div className="muted">From: {selected.from_name} &lt;{selected.from_address}&gt;</div>
           <div className="muted">Date: {selected.date || ''}</div>
+          <div className="panel-actions">
+            <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
+          </div>
           <hr />
           {selected.body_html ? (
             <iframe className="msg-body" sandbox="" title="message" srcDoc={selected.body_html} />

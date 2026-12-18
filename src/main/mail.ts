@@ -9,10 +9,30 @@ export type SendInput = {
     text: string
 }
 
+export async function verifySmtp(input: {
+    host: string
+    port: number
+    user: string
+    pass: string
+}): Promise<string> {
+    const transporter = nodemailer.createTransport({
+        host: input.host.trim(),
+        port: Number(input.port),
+        secure: Number(input.port) === 465,
+        auth: { user: input.user.trim(), pass: input.pass.replace(/\s+/g, '') }
+    })
+    try {
+        await transporter.verify()
+        return 'ok'
+    } catch (err: any) {
+        return err?.message || String(err)
+    }
+}
+
 export async function sendMail(input: SendInput): Promise<{ ok: true }> {
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as any
     if (!account) throw new Error('Account not found')
-    const password = getSecret('account:${input.accountId}.password')
+    const password = getSecret(`account:${input.accountId}.password`)
     if(!password) throw new Error('No password stored for account')
 
     const isLocal = ['localhost', '127.0.0.1', '::1'].includes(account.smtp_host)

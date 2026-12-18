@@ -9,7 +9,8 @@ const api = {
   getMessage: (id: number) => ipcRenderer.invoke('messages:get', id),
   getLayout: () => ipcRenderer.invoke('layout:get'),
   saveLayout: (layout: unknown) => ipcRenderer.invoke('layout:save', layout),
-  sendMail: (input: unknown) => ipcRenderer.invoke('mail:send', input)
+  sendMail: (input: unknown) => ipcRenderer.invoke('mail:send', input),
+  setMessageSeen: (id: number, seen: boolean) => ipcRenderer.invoke('messages:setSeen', id, seen)
 }
 
 if (process.contextIsolated) {

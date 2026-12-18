@@ -2,6 +2,7 @@ import { ImapFlow } from 'imapflow'
 import { simpleParser } from 'mailparser'
 import { getDb } from './db'
 import { getSecret, saveSecret } from './store'
+import { verifySmtp } from './mail'
 
 export type AccountInput = {
     name: string
@@ -24,17 +25,34 @@ function requireTls(host: string, port: number): boolean {
 }
 
 export async function addAccount(input: AccountInput): Promise<number> {
-    const secure = requireTls(input.imapHost, input.imapPort)
+    const secure = requireTls(input.imapHost.trim(), input.imapPort)
+    const user = input.username.trim()
+    const pass = input.password.replace(/\s+/g, '')
     const client = new ImapFlow({
-        host: input.imapHost,
+        host: input.imapHost.trim(),
         port: input.imapPort,
         secure,
-        auth: { user: input.username, pass: input.password },
+        auth: { user, pass, loginMethod: 'LOGIN' },
         logger: false
     })
-    await client.connect()
-    await client.logout()
-
+    try {
+        await client.connect()
+        await client.logout()
+    } catch (err: any) {
+        const detail =
+            typeof err?.response === 'string'
+                ? err.response
+                : err?.response?.text || err?.serverResponseCode || err?.message || String(err)
+        const smtp = await verifySmtp({
+            host: input.smtpHost,
+            port: input.smtpPort,
+            user,
+            pass
+        })
+        throw new Error(
+            `IMAP login failed: ${detail} | SMTP: ${smtp} | user=${JSON.stringify(user)} passLen=${pass.length}`
+        )
+    }
     const info = getDb()
         .prepare(
             `INSERT INTO accounts (name, email, imap_host, imap_port, smtp_host, smtp_port, username)
@@ -43,21 +61,21 @@ export async function addAccount(input: AccountInput): Promise<number> {
         .run({
             name: input.name,
             email: input.email,
-            imapHost: input.imapHost,
+            imapHost: input.imapHost.trim(),
             imapPort: input.imapPort,
-            smtpHost: input.smtpHost,
+            smtpHost: input.smtpHost.trim(),
             smtpPort: input.smtpPort,
-            username: input.username
+            username: user
         })
     const accountId = Number(info.lastInsertRowid)
-    saveSecret(`account:${accountId}:password`, input.password)
+    saveSecret(`account:${accountId}:password`, pass)
     return accountId
 }
 
 export async function syncAccount(accountId: number): Promise<{ added: number }> {
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as any
     if (!account) throw new Error('Account not found')
-    const password = getSecret('account:${accountId}:password')
+    const password = getSecret(`account:${accountId}:password`)
     if(!password) throw new Error('No password stored for account')
     
     const secure = requireTls(account.imap_host, account.imap_port)
@@ -169,4 +187,43 @@ export async function syncAccount(accountId: number): Promise<{ added: number }>
         await client.logout().catch(() => {})
     }
     return { added }
+}
+
+export async function setMessageSeen(messageId: number, seen: boolean): Promise<{ ok: true }> {
+    const row = getDb()
+        .prepare(
+            `SELECT m.id, m.uid, m.account_id, f.path as folder_path
+            FROM messages m JOIN folders f ON f.id = m.folder_id
+            WHERE m.id = ?`
+        )
+        .get(messageId) as { id: number; uid: number; account_id: number; folder_path: string } | undefined
+    if (!row) throw new Error('Message not found')
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
+    if (!account) throw new Error('Account not found')
+    const password = getSecret(`account:${row.account_id}:password`)
+    if (!password) throw new Error('No password stored for account')
+
+    const secure = requireTls(account.imap_host, account.imap_port)
+    const client = new ImapFlow({
+        host: account.imap_host,
+        port: account.imap_port,
+        secure,
+        auth: { user: account.username, pass: password },
+        logger: false
+    })
+    await client.connect()
+    try {
+        const lock = await client.getMailboxLock(row.folder_path)
+        try {
+            if (seen) await client.messageFlagsAdd({ uid: String(row.uid) }, ['\\Seen'], { uid: true })
+            else await client.messageFlagsRemove({ uid: String(row.uid) }, ['\\Seen'], { uid: true })
+        } finally {
+            lock.release()
+        }
+    } finally {
+        await client.logout().catch(() => {})
+    }
+
+    getDb().prepare('UPDATE messages SET seen = ? WHERE id = ?').run(seen ? 1 : 0, messageId)
+    return { ok: true }
 }
