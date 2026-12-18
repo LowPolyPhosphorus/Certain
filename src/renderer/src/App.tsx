@@ -45,11 +45,14 @@ function App(): React.JSX.Element {
   const [form, setForm] = useState(emptyForm)
   const [status, setStatus] = useState('Ready')
   const [busy, setBusy] = useState(false)
+  const [compose, setCompose] = useState({ to: '', subject: '', text: ''})
+  const [sendAccountId, setSendAccountId] = useState<number | ''>('')
 
   async function refresh(accountId?: number): Promise<void> {
     const [a, m] = await Promise.all([window.api.listAccounts(), window.api.listMessages(accountId)])
     setAccounts(a)
     setMessages(m)
+    if (a.length > 0 && sendAccountId === '') setSendAccountId(a[0].id)
   }
 
   useEffect(() => {
@@ -103,6 +106,25 @@ function App(): React.JSX.Element {
     }
   }
 
+  async function onSend(e: React.FormEvent): Promise<void> {
+    e.preventDefault()
+    if (sendAccountId === '') {
+      setStatus('Add an account first.')
+      return
+    }
+    setBusy(true)
+    setStatus('Sending...')
+    try {
+      await window.api.sendMail({ accountId: Number(sendAccountId), ...compose })
+      setCompose({ to: '', subject: '', text: '' })
+      setStatus('Sent.')
+    } catch (err) {
+      setStatus('Send error: ${String(err)}')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function openMessage(id: number): Promise<void> {
     const m = await window.api.getMessage(id)
     setSelected(m)
@@ -136,6 +158,19 @@ function App(): React.JSX.Element {
             <input placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
             <input placeholder="Password / app password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value})} required />
             <button type="submit" disabled={busy}>Add account</button>
+          </form>
+          <form className="account-form" onSubmit={onSend}>
+            <h4>Send email</h4>
+            <select value={sendAccountId} onChange={(e) => setSendAccountId(Number(e.target.value))}>
+              <option value="" disabled>Select account</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>{a.email}</option>
+              ))}
+            </select>
+            <input placeholder="To" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} required />
+            <input placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} required />
+            <textarea placeholder="Message" value={compose.subject} onChange={(e) => setCompose({ ...compose, text: e.target.value })} rows={6} required />
+            <button type="submit" disabled={busy}>Send</button>
           </form>
           <div className="status">{status}</div>
         </div>

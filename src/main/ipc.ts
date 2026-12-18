@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { getDb } from './db'
 import { addAccount, syncAccount } from './imap'
+import { sendMail } from './mail'
 
 export function registerIpc(): void {
     ipcMain.handle('accounts:list', () => {
@@ -51,5 +52,9 @@ export function registerIpc(): void {
             .prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('layout', ?)")
             .run(JSON.stringify(layout))
         return { ok: true }
+    })
+
+    ipcMain.handle('mail:send', async (_default, input) => {
+        return await sendMail(input)
     })
 }

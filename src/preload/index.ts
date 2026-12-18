@@ -8,7 +8,8 @@ const api = {
   listMessages: (accountId?: number) => ipcRenderer.invoke('messages:list', accountId),
   getMessage: (id: number) => ipcRenderer.invoke('messages:get', id),
   getLayout: () => ipcRenderer.invoke('layout:get'),
-  saveLayout: (layout: unknown) => ipcRenderer.invoke('layout:save', layout)
+  saveLayout: (layout: unknown) => ipcRenderer.invoke('layout:save', layout),
+  sendMail: (input: unknown) => ipcRenderer.invoke('mail:send', input)
 }
 
 if (process.contextIsolated) {

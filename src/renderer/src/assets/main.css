@@ -15,7 +15,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .account-name { font-weight: 600; }
 .account-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .account-form h4 { margin: 8px 0 4px; }
-input { padding: 7px 8px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+input select, textarea { padding: 7px 8px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
 .status { margin-top: 10px; font-size: 12px; color: #444; white-space: prew-wrap; }
 .msg-row { display: block; width: 100%; text-align: left; padding: 10px 8px; border: 0; border-bottom: 1px solid #eee; background: transparent; border-radius: 0; }
 .msg-row:hover { background: #f0f0ee; }

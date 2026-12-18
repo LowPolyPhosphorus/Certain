@@ -33,6 +33,13 @@ export type MessageRow = {
   body_text?: string | null
 }
 
+export type SendInput = {
+  accountId: number
+  to: string
+  subject: string
+  text: string
+}
+
 export interface Api {
   listAccounts: () => Promise<AccountRow[]>
   addAccount: (input: AccountInput) => Promise<{ id: number }>
@@ -41,6 +48,7 @@ export interface Api {
   getMessage: (id: number) => Promise<MessageRow | null>
   getLayout: () => Promise<unknown | null>
   saveLayout: (layout: unknown) => Promise<{ ok: true }>
+  sendMail: (input: SendInput) => Promise<{ ok: truee }>
 }
 
 declare global {
