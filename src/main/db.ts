@@ -15,14 +15,14 @@ export function initDb(): Database.Database {
     db.pragma('journal_mode = WAL')
     db.pragma('foreign_keys = ON')
     db.exec(`
-        CREATE TABLE IF NOT EXISTS account (
+        CREATE TABLE IF NOT EXISTS accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             email TEXT NOT NULL,
             imap_host TEXT NOT NULL,
             imap_port INTEGER NOT NULL,
             smtp_host TEXT NOT NULL,
-            smtp_port TEXT NOT NULL,
+            smtp_port INTEGER NOT NULL,
             username TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
@@ -31,7 +31,7 @@ export function initDb(): Database.Database {
             account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
             path TEXT NOT NULL,
             name TEXT NOT NULL,
-            uivalidity INTEGER,
+            uidvalidity INTEGER,
             uidnext INTEGER,
             UNIQUE(account_id, path)
         );
@@ -92,7 +92,7 @@ export function initDb(): Database.Database {
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
-        CREATE VIRTUAL TABLE IF NOT EXISTS message fts USING fts5(
+        CREATE VIRTUAL TABLE IF NOT EXISTS message_fts USING fts5(
             subject, from_name, from_address, body_text,
             content='messages', content_rowid='id'
         );

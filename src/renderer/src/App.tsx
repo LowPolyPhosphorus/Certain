@@ -175,7 +175,7 @@ function App(): React.JSX.Element {
     )
   }
 
-  if (!layout) return <div className="panel">Loading...</div>
+  if (!layout) return <div className="panel">{status}</div>
 
   return (
     <div className="app">
