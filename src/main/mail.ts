@@ -32,7 +32,7 @@ export async function verifySmtp(input: {
 export async function sendMail(input: SendInput): Promise<{ ok: true }> {
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as any
     if (!account) throw new Error('Account not found')
-    const password = getSecret(`account:${input.accountId}.password`)
+    const password = getSecret(`account:${input.accountId}:password`)
     if(!password) throw new Error('No password stored for account')
 
     const isLocal = ['localhost', '127.0.0.1', '::1'].includes(account.smtp_host)
