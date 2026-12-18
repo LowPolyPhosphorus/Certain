@@ -92,7 +92,7 @@ export function initDb(): Database.Database {
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
-        CREATE VIRTUAL TABLE IF NOT EXISTS message_fts USING fts5(
+        CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
             subject, from_name, from_address, body_text,
             content='messages', content_rowid='id'
         );
