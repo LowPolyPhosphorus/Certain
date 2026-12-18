@@ -20,10 +20,10 @@ const DEFAULT_LAYOUT: MosaicNode<PanelId> = {
       type: 'split',
       direction: 'row',
       children: ['inbox', 'message'],
-      splitPercentages: [45]
+      splitPercentages: [45, 45]
     }
   ],
-  splitPercentages: [20]
+  splitPercentages: [20, 80]
 }
 
 const emptyForm = {
