@@ -128,6 +128,10 @@ function App(): React.JSX.Element {
   async function openMessage(id: number): Promise<void> {
     const m = await window.api.getMessage(id)
     setSelected(m)
+    if (m && !m.seen) {
+      setMessages((prev) => prev.map((x) => (x.id === id ? { ...x, seen: 1 } : x)))
+      window.api.setMessageSeen(id, true).catch((err) => setStatus(`Error: ${String(err)}`))
+    }
   }
 
   async function onToggleSeen(): Promise<void> {
@@ -147,17 +151,16 @@ function App(): React.JSX.Element {
 
   async function onArchive(): Promise<void> {
     if (!selected) return
-    setBusy(true)
-    try {
-      await window.api.archiveMessage(selected.id)
-      setSelected(null)
-      await refresh()
+    const id = selected.id
+    setSelected(null)
+    setMessages((prev) => prev.filter((m) => m.id !== id))
+    setStatus('Archiving...')
+    window.api.archiveMessage(id).then(() => {
       setStatus('Archived.')
-    } catch (err) {
+    }).catch((err) => {
       setStatus(`Error: ${String(err)}`)
-    } finally {
-      setBusy(false)
-    }
+      void refresh()
+    })
   }
 
   function renderPanel(id: PanelId): React.JSX.Element {
