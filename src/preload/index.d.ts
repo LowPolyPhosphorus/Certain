@@ -50,6 +50,8 @@ export interface Api {
   saveLayout: (layout: unknown) => Promise<{ ok: true }>
   sendMail: (input: SendInput) => Promise<{ ok: true }>
   setMessageSeen: (id: number, seen: boolean) => Promise<{ ok: true }>
+  archiveMessage: (id: number) => Promise<{ ok: true }>
+  deleteMessage: (id: number) => Promise<{ ok: true }>
 }
 
 declare global {

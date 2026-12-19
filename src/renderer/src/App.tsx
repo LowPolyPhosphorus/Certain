@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Mosaic, MosaicWindow } from 'react-mosaic-component'
 import type { MosaicNode } from 'react-mosaic-component'
 import type { AccountRow, MessageRow } from '../../preload/index.d'
+import { ref } from 'process'
 
 type PanelId = 'accounts' | 'inbox' | 'message'
 
@@ -163,6 +164,20 @@ function App(): React.JSX.Element {
     })
   }
 
+  async function onDelete(): Promise<void> {
+    if (!selected) return
+    const id = selected.id
+    setSelected(null)
+    setMessages((prev) => prev.filter((m) => m.id !== id))
+    setStatus('Deleting...')
+    window.api.deleteMessage(id).then(() => {
+      setStatus('Deleted,')
+    }).catch((err) => {
+      setStatus(`Error: ${String(err)}`)
+      void refresh()
+    })
+  }
+
   function renderPanel(id: PanelId): React.JSX.Element {
     if (id === 'accounts') {
       return (
@@ -234,6 +249,7 @@ function App(): React.JSX.Element {
           <div className="panel-actions">
             <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
             <button onClick={onArchive} disabled={busy}>Archive</button>
+            <button onClick={onDelete} disabled={busy}>Delete</button>
           </div>
           <hr />
           {selected.body_html ? (
