@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import { archiveMessage } from '../main/imap'
 
 const api = {
   listAccounts: () => ipcRenderer.invoke('accounts:list'),
@@ -10,7 +11,8 @@ const api = {
   getLayout: () => ipcRenderer.invoke('layout:get'),
   saveLayout: (layout: unknown) => ipcRenderer.invoke('layout:save', layout),
   sendMail: (input: unknown) => ipcRenderer.invoke('mail:send', input),
-  setMessageSeen: (id: number, seen: boolean) => ipcRenderer.invoke('messages:setSeen', id, seen)
+  setMessageSeen: (id: number, seen: boolean) => ipcRenderer.invoke('messages:setSeen', id, seen),
+  archiveMessage: (id: number) => ipcRenderer.invoke('messages:archive', id)
 }
 
 if (process.contextIsolated) {

@@ -227,3 +227,41 @@ export async function setMessageSeen(messageId: number, seen: boolean): Promise<
     getDb().prepare('UPDATE messages SET seen = ? WHERE id = ?').run(seen ? 1 : 0, messageId)
     return { ok: true }
 }
+
+export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
+    const row = getDb()
+        .prepare(
+            `SELECT m.id, m.uid, m.account_id, f.path as folder_path
+            FROM messages m JOIN folders f ON f.id = m.folder_id
+            WHERE m.id = ?`
+        )
+        .get(messageId) as { id: number; uid: number; account_id: number; folder_path: string } | undefined
+    if (!row) throw new Error('Message not found')
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
+    if (!account) throw new Error('Account not found')
+    const password = getSecret(`account:${row.account_id}:password`)
+    if (!password) throw new Error('No password stored for account')
+    
+    const secure = requireTls(account.imap_host, account.imap_port)
+    const client = new ImapFlow({
+        host: account.imap_host,
+        port: account.imap_port,
+        secure,
+        auth: { user: account.username, pass: password },
+        logger: false
+    })
+    await client.connect()
+    try {
+        const lock = await client.getMailboxLock(row.folder_path)
+        try {
+            await client.messageFlagsRemove({ uid: String(row.uid) }, ['\\Inbox'], { uid: true })
+        } finally {
+            lock.release()
+        }
+    } finally {
+        await client.logout().catch(() => {})
+    }
+
+    getDb().prepare('DELETE FROM messages WHERE id = ?').run(messageId)
+    return { ok: true }
+}

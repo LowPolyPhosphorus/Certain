@@ -139,7 +139,22 @@ function App(): React.JSX.Element {
       setSelected({ ...selected, seen: next ? 1 : 0 })
       await refresh()
     } catch (err) {
-      setStatus('Error: ${String(err)}')
+      setStatus(`Error: ${String(err)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onArchive(): Promise<void> {
+    if (!selected) return
+    setBusy(true)
+    try {
+      await window.api.archiveMessage(selected.id)
+      setSelected(null)
+      await refresh()
+      setStatus('Archived.')
+    } catch (err) {
+      setStatus(`Error: ${String(err)}`)
     } finally {
       setBusy(false)
     }
@@ -215,6 +230,7 @@ function App(): React.JSX.Element {
           <div className="muted">Date: {selected.date || ''}</div>
           <div className="panel-actions">
             <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
+            <button onClick={onArchive} disabled={busy}>Archive</button>
           </div>
           <hr />
           {selected.body_html ? (
