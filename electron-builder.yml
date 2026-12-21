@@ -1,4 +1,4 @@
-appId: com.electron.app
+﻿appId: com.electron.app
 productName: certain
 directories:
   buildResources: build
@@ -39,7 +39,8 @@ appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: LowPolyPhosphorus
+  repo: Certain
 electronDownload:
   mirror: https://npmmirror.com/mirrors/electron/
