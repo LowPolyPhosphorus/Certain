@@ -1,6 +1,5 @@
-import { contextBridge, ipcRenderer } from 'electron'
+﻿import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import { archiveMessage, deleteMessage } from '../main/imap'
 
 const api = {
   listAccounts: () => ipcRenderer.invoke('accounts:list'),

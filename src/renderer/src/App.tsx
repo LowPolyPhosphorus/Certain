@@ -1,31 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Mosaic, MosaicWindow } from 'react-mosaic-component'
-import type { MosaicNode } from 'react-mosaic-component'
 import type { AccountRow, MessageRow } from '../../preload/index.d'
-import { ref } from 'process'
 
-type PanelId = 'accounts' | 'inbox' | 'message'
-
-const TITLE: Record<PanelId, string> = {
-  accounts: 'Accounts',
-  inbox: 'Inbox',
-  message: 'Message'
-}
-
-const DEFAULT_LAYOUT: MosaicNode<PanelId> = {
-  type: 'split',
-  direction: 'row',
-  children: [
-    'accounts',
-    {
-      type: 'split',
-      direction: 'row',
-      children: ['inbox', 'message'],
-      splitPercentages: [45, 45]
-    }
-  ],
-  splitPercentages: [20, 80]
-}
+type View = 'primary' | 'all'
 
 const emptyForm = {
   name: '',
@@ -39,35 +15,33 @@ const emptyForm = {
 }
 
 function App(): React.JSX.Element {
-  const [layout, setLayout] = useState<MosaicNode<PanelId> | null>(null)
   const [accounts, setAccounts] = useState<AccountRow[]>([])
   const [messages, setMessages] = useState<MessageRow[]>([])
   const [selected, setSelected] = useState<MessageRow | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [status, setStatus] = useState('Ready')
   const [busy, setBusy] = useState(false)
-  const [compose, setCompose] = useState({ to: '', subject: '', text: ''})
+  const [compose, setCompose] = useState({ to: '', subject: '', text: '' })
   const [sendAccountId, setSendAccountId] = useState<number | ''>('')
+  const [view, setView] = useState<View>('all')
+  const [activeAccountId, setActiveAccountId] = useState<number | 'all'>('all')
+  const [showAccounts, setShowAccounts] = useState(false)
+  const [showAddAccount, setShowAddAccount] = useState(false)
 
-  async function refresh(accountId?: number): Promise<void> {
-    const [a, m] = await Promise.all([window.api.listAccounts(), window.api.listMessages(accountId)])
+  async function refresh(accountId?: number | 'all'): Promise<void> {
+    const id = accountId === undefined ? activeAccountId : accountId
+    const [a, m] = await Promise.all([
+      window.api.listAccounts(),
+      window.api.listMessages(id === 'all' ? undefined : id)
+    ])
     setAccounts(a)
     setMessages(m)
     if (a.length > 0 && sendAccountId === '') setSendAccountId(a[0].id)
   }
 
   useEffect(() => {
-    ;(async () => {
-      const saved = await window.api.getLayout()
-      setLayout((saved as MosaicNode<PanelId>) || DEFAULT_LAYOUT)
-      await refresh()
-    })().catch((e) => setStatus(String(e)))
+    void refresh('all').catch((e) => setStatus(String(e)))
   }, [])
-
-  function onLayoutChange(next: MosaicNode<PanelId> | null): void {
-    setLayout(next)
-    if (next) void window.api.saveLayout(next)
-  }
 
   async function onAddAccount(e: React.FormEvent): Promise<void> {
     e.preventDefault()
@@ -76,6 +50,7 @@ function App(): React.JSX.Element {
     try {
       await window.api.addAccount(form)
       setForm(emptyForm)
+      setShowAddAccount(false)
       await refresh()
       setStatus('Account added. Click Sync to fetch mail.')
     } catch (err) {
@@ -137,7 +112,7 @@ function App(): React.JSX.Element {
 
   async function onToggleSeen(): Promise<void> {
     if (!selected) return
-    const next = selected.seen ? false: true
+    const next = !selected.seen
     setBusy(true)
     try {
       await window.api.setMessageSeen(selected.id, next)
@@ -171,116 +146,124 @@ function App(): React.JSX.Element {
     setMessages((prev) => prev.filter((m) => m.id !== id))
     setStatus('Deleting...')
     window.api.deleteMessage(id).then(() => {
-      setStatus('Deleted,')
+      setStatus('Deleted.')
     }).catch((err) => {
       setStatus(`Error: ${String(err)}`)
       void refresh()
     })
   }
 
-  function renderPanel(id: PanelId): React.JSX.Element {
-    if (id === 'accounts') {
-      return (
-        <div className="panel">
-          <div className="panel-actions">
-            <button onClick={onSync} disabled={busy}>Sync</button>
-            <button onClick={() => onLayoutChange(DEFAULT_LAYOUT)} disabled={busy}>Reset layout</button>
-          </div>
-          <div className="account-list">
-            {accounts.length === 0 && <div className="muted">No accounts yet.</div>}
-            {accounts.map((a) => (
-              <div key={a.id} className="account-item">
-                <div className="account-name">{a.name}</div>
-                <div className="muted">{a.email}</div>
-              </div>
-            ))}
-          </div>
-          <form className="account-form" onSubmit={onAddAccount}>
-            <h4>Add IMAP account</h4>
-            <input placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-            <input placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-            <input placeholder="IMAP host" value={form.imapHost} onChange={(e) => setForm({ ...form, imapHost: e.target.value })} required />
-            <input placeholder="IMAP port" type="number" value={form.imapPort} onChange={(e) => setForm({ ...form, imapPort: Number(e.target.value) })} required />
-            <input placeholder="SMTP host" value={form.smtpHost} onChange={(e) => setForm({ ...form, smtpHost: e.target.value })} required />
-            <input placeholder="SMTP port" type="number" value={form.smtpPort} onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })} required />
-            <input placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
-            <input type="password" placeholder="Password / app password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value})} autoCapitalize="off" autoCorrect="off" spellCheck={false} required />
-            <button type="submit" disabled={busy}>Add account</button>
-          </form>
-          <form className="account-form" onSubmit={onSend}>
-            <h4>Send email</h4>
-            <select value={sendAccountId} onChange={(e) => setSendAccountId(Number(e.target.value))}>
-              <option value="" disabled>Select account</option>
+  const shownMessages = view === 'primary' ? messages.slice(0, 25) : messages
+  const activeLabel =
+    activeAccountId === 'all'
+      ? 'All accounts'
+      : accounts.find((a) => a.id === activeAccountId)?.email || 'Account'
+
+  return (
+    <div className="app">
+      <div className="topbar">
+        <div className="brand">CERTAIN</div>
+        <input className="search" placeholder="Search..." disabled />
+        <div className="profile-wrap">
+          <button className="profile-btn" onClick={() => setShowAccounts((v) => !v)} title={activeLabel}>
+            {activeLabel.slice(0, 1).toUpperCase()}
+          </button>
+          {showAccounts && (
+            <div className="dropdown">
+              <div className="dropdown-title">Accounts</div>
+              <button className={`dropdown-item ${activeAccountId === 'all' ? 'active' : ''}`} onClick={() => { setActiveAccountId('all'); setShowAccounts(false); void refresh('all') }}>All accounts</button>
               {accounts.map((a) => (
-                <option key={a.id} value={a.id}>{a.email}</option>
+                <button key={a.id} className={`dropdown-item ${activeAccountId === a.id ? 'active' : ''}`} onClick={() => { setActiveAccountId(a.id); setShowAccounts(false); void refresh(a.id) }}>
+                  {a.email}
+                </button>
               ))}
-            </select>
-            <input placeholder="To" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} required />
-            <input placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} required />
-            <textarea placeholder="Message" value={compose.text} onChange={(e) => setCompose({ ...compose, text: e.target.value })} rows={6} required />
-            <button type="submit" disabled={busy}>Send</button>
-          </form>
-          <div className="status">{status}</div>
+              <hr />
+              <button className="dropdown-item" onClick={() => { setShowAddAccount(true); setShowAccounts(false) }}>Add account</button>
+            </div>
+          )}
         </div>
-      )
-    }
-    if (id === 'inbox') {
-      return (
-        <div className='panel'>
-          {messages.length === 0 && <div className="muted">No messages. Add an account and sync.</div>}
-          {messages.map((m) => (
+      </div>
+
+      <div className="workspace">
+        <aside className="sidebar">
+          <button className={`nav-item ${view === 'primary' ? 'active' : ''}`} onClick={() => setView('primary')}>Primary</button>
+          <button className={`nav-item ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}>All Mail</button>
+          <div className="nav-spacer" />
+          <button className="nav-item" onClick={() => setShowAccounts((v) => !v)}>Accounts</button>
+          <div className="sidebar-status">{status}</div>
+        </aside>
+
+        <section className="list-pane">
+          <div className="pane-head">
+            <div>{view === 'primary' ? 'Primary' : 'All Mail'}</div>
+            <button onClick={onSync} disabled={busy}>Sync</button>
+          </div>
+          {shownMessages.length === 0 && <div className="muted pad">No messages. Add an account and sync.</div>}
+          {shownMessages.map((m) => (
             <button key={m.id} className={`msg-row ${m.seen ? '' : 'unread'} ${selected?.id === m.id ? 'active' : ''}`} onClick={() => openMessage(m.id)}>
               <div className="msg-from">{m.from_name || m.from_address || '(unknown)'}</div>
               <div className="msg-subject">{m.subject || '(no subject)'}</div>
               <div className="msg-snippet">{m.snippet}</div>
             </button>
           ))}
-        </div>
-      )
-  }
-  return (
-    <div className="panel">
-      {!selected && <div className="muted">Select a message.</div>}
-      {selected && (
-        <div className="message-view">
-          <div className="msg-subject big">{selected.subject}</div>
-          <div className="muted">From: {selected.from_name} &lt;{selected.from_address}&gt;</div>
-          <div className="muted">Date: {selected.date || ''}</div>
-          <div className="panel-actions">
-            <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
-            <button onClick={onArchive} disabled={busy}>Archive</button>
-            <button onClick={onDelete} disabled={busy}>Delete</button>
-          </div>
-          <hr />
-          {selected.body_html ? (
-            <iframe className="msg-body" sandbox="" title="message" srcDoc={selected.body_html} />
-          ) : (
-            <pre className="msg-body-text">{selected.body_text || ''}</pre>
+        </section>
+
+        <section className="message-pane">
+          {!selected && <div className="muted pad">Select a message.</div>}
+          {selected && (
+            <div className="message-view">
+              <div className="msg-subject big">{selected.subject}</div>
+              <div className="muted">From: {selected.from_name} &lt;{selected.from_address}&gt;</div>
+              <div className="muted">Date: {selected.date || ''}</div>
+              <div className="panel-actions">
+                <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
+                <button onClick={onArchive} disabled={busy}>Archive</button>
+                <button onClick={onDelete} disabled={busy}>Delete</button>
+              </div>
+              <hr />
+              {selected.body_html ? (
+                <iframe className="msg-body" sandbox="" title="message" srcDoc={selected.body_html} />
+              ) : (
+                <pre className="msg-body-text">{selected.body_text || ''}</pre>
+              )}
+            </div>
           )}
+        </section>
+      </div>
+
+      {showAddAccount && (
+        <div className="modal-backdrop" onClick={() => setShowAddAccount(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3>Add account</h3>
+              <button onClick={() => setShowAddAccount(false)}>Close</button>
+            </div>
+            <form className="account-form" onSubmit={onAddAccount}>
+              <input placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <input placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+              <input placeholder="IMAP host" value={form.imapHost} onChange={(e) => setForm({ ...form, imapHost: e.target.value })} required />
+              <input placeholder="IMAP port" type="number" value={form.imapPort} onChange={(e) => setForm({ ...form, imapPort: Number(e.target.value) })} required />
+              <input placeholder="SMTP host" value={form.smtpHost} onChange={(e) => setForm({ ...form, smtpHost: e.target.value })} required />
+              <input placeholder="SMTP port" type="number" value={form.smtpPort} onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })} required />
+              <input placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
+              <input type="password" placeholder="Password / app password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoCapitalize="off" autoCorrect="off" spellCheck={false} required />
+              <button type="submit" disabled={busy}>Add account</button>
+            </form>
+          </div>
         </div>
       )}
-    </div>
-    )
-  }
 
-  if (!layout) return <div className="panel">{status}</div>
-
-  return (
-    <div className="app">
-      <div className="topbar">
-        <div className="brand">Certain</div>
-        <div className="muted">Local-first mail</div>
-      </div>
-      <div className="mosaic-wrap mosaic-blueprint-theme">
-        <Mosaic<PanelId>
-          value={layout}
-          onChange={onLayoutChange}
-          renderTile={(id, path) => (
-            <MosaicWindow<PanelId> path={path} title={TITLE[id]}>
-              {renderPanel(id)}
-            </MosaicWindow>
-          )}
-        />
+      <div className="compose-bar">
+        <form className="compose-form" onSubmit={onSend}>
+          <select value={sendAccountId} onChange={(e) => setSendAccountId(Number(e.target.value))}>
+            <option value="" disabled>From</option>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.email}</option>)}
+          </select>
+          <input placeholder="To" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} required />
+          <input placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} required />
+          <input placeholder="Message" value={compose.text} onChange={(e) => setCompose({ ...compose, text: e.target.value })} required />
+          <button type="submit" disabled={busy}>Send</button>
+        </form>
       </div>
     </div>
   )

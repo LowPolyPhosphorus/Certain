@@ -1,5 +1,4 @@
-import './assets/main.css'
-import 'react-mosaic-component/react-mosaic-component.css'
+﻿import './assets/main.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
