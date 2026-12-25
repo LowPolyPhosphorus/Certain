@@ -27,6 +27,7 @@ function App(): React.JSX.Element {
   const [activeAccountId, setActiveAccountId] = useState<number | 'all'>('all')
   const [showAccounts, setShowAccounts] = useState(false)
   const [showAddAccount, setShowAddAccount] = useState(false)
+  const [showCompose, setShowCompose] = useState(false)
 
   async function refresh(accountId?: number | 'all'): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
@@ -93,6 +94,7 @@ function App(): React.JSX.Element {
     try {
       await window.api.sendMail({ accountId: Number(sendAccountId), ...compose })
       setCompose({ to: '', subject: '', text: '' })
+      setShowCompose(false)
       setStatus('Sent.')
     } catch (err) {
       setStatus(`Send error: ${String(err)}`)
@@ -186,6 +188,7 @@ function App(): React.JSX.Element {
 
       <div className="workspace">
         <aside className="sidebar">
+          <button className="compose-btn" onClick={() => setShowCompose(true)}>Compose</button>
           <button className={`nav-item ${view === 'primary' ? 'active' : ''}`} onClick={() => setView('primary')}>Primary</button>
           <button className={`nav-item ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}>All Mail</button>
           <div className="nav-spacer" />
@@ -253,19 +256,25 @@ function App(): React.JSX.Element {
         </div>
       )}
 
-      <div className="compose-bar">
-        <form className="compose-form" onSubmit={onSend}>
-          <select value={sendAccountId} onChange={(e) => setSendAccountId(Number(e.target.value))}>
-            <option value="" disabled>From</option>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.email}</option>)}
-          </select>
-          <input placeholder="To" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} required />
-          <input placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} required />
-          <input placeholder="Message" value={compose.text} onChange={(e) => setCompose({ ...compose, text: e.target.value })} required />
-          <button type="submit" disabled={busy}>Send</button>
-        </form>
+      {showCompose && (
+        <div className="compose-popup">
+          <div className="compose-head">
+            <span>New message</span>
+            <button type="button" onClick={() => setShowCompose(false)}>X</button>
+          </div>
+          <form className="compose-form" onSubmit={onSend}>
+            <select value={sendAccountId} onChange={(e) => setSendAccountId(Number(e.target.value))}>
+              <option value="" disabled>From</option>
+              {accounts.map((a) => <option key={a.id} value={a.id}>{a.email}</option>)}
+            </select>
+            <input placeholder="To" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} required />
+            <input placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} required />
+            <textarea placeholder="Message" value={compose.text} onChange={(e) => setCompose({ ...compose, text: e.target.value })} required />
+            <button type="submit" disabled={busy}>Send</button>
+          </form>
+        </div>
+      )}
       </div>
-    </div>
   )
 }
 

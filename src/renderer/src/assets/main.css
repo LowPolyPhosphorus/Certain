@@ -46,3 +46,9 @@ hr { border: 0; border-top: 1px solid #ddd; margin: 10px 0; }
 .compose-bar { border-top: 1px solid #ddd; padding: 8px 10px; background: #fbfbf9; }
 .compose-form { display: flex; gap: 8px; }
 .compose-form input, .compose-form select { min-width: 0; flex: 1; }
+.compose-btn { text-align: left; font-weight: 600; margin-bottom: 8px; }
+.compose-popup { position: fixed; right: 16px; bottom: 16px; width: 440px; max-width: calc(100vw - 32px); background: #fff; border: 1px solid #ddd; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 12px; z-index: 40; }
+.compose-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 8px; }
+.compose-form { flex-direction: column; }
+.compose-form input, .compose-form select { flex: none; width: 100%; }
+.compose-form textarea { width: 100%; flex: none; resize: vertical; min-height: 180px; }
