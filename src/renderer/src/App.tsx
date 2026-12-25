@@ -155,6 +155,30 @@ function App(): React.JSX.Element {
     })
   }
 
+  function onReply(): void {
+    if (!selected) return
+    const subject = selected.subject || ''
+    setSendAccountId(selected.account_id)
+    setCompose({
+      to: selected.from_address || '',
+      subject: subject.toLowerCase().startsWith('re:') ? subject : `Re: ${subject}`,
+      text: `\n\n--- Original message ---\n${selected.body_text || ''}`
+    })
+    setShowCompose(true)
+  }
+
+  function onForward(): void {
+    if (!selected) return
+    const subject = selected.subject || ''
+    setSendAccountId(selected.account_id)
+    setCompose({
+      to: '',
+      subject: subject.toLowerCase().startsWith('fwd:') ? subject : `Fwd: ${subject}`,
+      text: `\n\n--- Forwarded message ---\n${selected.body_text || ''}`
+    })
+    setShowCompose(true)
+  }
+
   const shownMessages = view === 'primary' ? messages.slice(0, 25) : messages
   const activeLabel =
     activeAccountId === 'all'
@@ -219,9 +243,18 @@ function App(): React.JSX.Element {
           {!selected && <div className="muted pad">Select a message.</div>}
           {selected && (
             <div className="message-view">
+              <div className="msg-head">
+                <div className="msg-avatar big">{(selected.from_name || selected.from_address || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
+                <div className="msg-head-main">
               <div className="msg-subject big">{selected.subject}</div>
               <div className="muted">From: {selected.from_name} &lt;{selected.from_address}&gt;</div>
-              <div className="muted">Date: {selected.date || ''}</div>
+              <div className="muted">Date: {selected.date ? new Date(selected.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</div>
+              </div>
+              <div className="msg-head-actions">
+                <button onClick={onReply}>Reply</button>
+                <button onClick={onForward}>Fwd</button>
+              </div>
+            </div>
               <div className="panel-actions">
                 <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
                 <button onClick={onArchive} disabled={busy}>Archive</button>

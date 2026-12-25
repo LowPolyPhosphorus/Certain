@@ -78,3 +78,7 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .msg-avatar { width: 36px; height: 36px; flex: none; border-radius: 999px; background: #2e7d46; color: #eaffea; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
 .msg-main { flex: 1; min-width: 0; }
 .msg-date { flex: none; font-size: 11px; color: #d0d0d0; padding-top: 2px;}
+.msg-head { display: flex; gap: 12px; align-items: flex-start; }
+.msg-avatar.big { width: 48px; height: 48px; font-size: 16px; }
+.msg-head-main { flex: 1; min-width: 0; }
+.msg-head-actions { flex: none; display: flex; gap: 8px; }
