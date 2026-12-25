@@ -29,6 +29,7 @@ function App(): React.JSX.Element {
   const [showAddAccount, setShowAddAccount] = useState(false)
   const [showCompose, setShowCompose] = useState(false)
   const [folder, setFolder] = useState('INBOX')
+  const [query, setQuery] = useState('')
 
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
@@ -39,6 +40,16 @@ function App(): React.JSX.Element {
     setAccounts(a)
     setMessages(m)
     if (a.length > 0 && sendAccountId === '') setSendAccountId(a[0].id)
+  }
+
+  async function onSearch(q: string): Promise<void> {
+    setQuery(q)
+    if (q.trim().length < 2) {
+      await refresh()
+      return
+    }
+    const m = await window.api.searchMessages(q.trim(), activeAccountId === 'all' ? undefined : activeAccountId)
+    setMessages(m)
   }
 
   useEffect(() => {
@@ -190,7 +201,7 @@ function App(): React.JSX.Element {
     <div className="app">
       <div className="topbar">
         <div className="brand">CERTAIN</div>
-        <input className="search" placeholder="Search..." disabled />
+        <input className="search" placeholder="Search..." value={query} onChange={(e) => void onSearch(e.target.value)} />
         <div className="profile-wrap">
           <button className="profile-btn" onClick={() => setShowAccounts((v) => !v)} title={activeLabel}>
             {activeLabel.slice(0, 1).toUpperCase()}

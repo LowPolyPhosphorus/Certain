@@ -45,6 +45,7 @@ export interface Api {
   addAccount: (input: AccountInput) => Promise<{ id: number }>
   syncAccount: (accountId: number) => Promise<{ added: number }>
   listMessages: (accountId?: number, folderPath?: string) => Promise<MessageRow[]>
+  searchMessages: (query: string, accountId?: number) => Promise<MessageRow[]>
   getMessage: (id: number) => Promise<MessageRow | null>
   getLayout: () => Promise<unknown | null>
   saveLayout: (layout: unknown) => Promise<{ ok: true }>

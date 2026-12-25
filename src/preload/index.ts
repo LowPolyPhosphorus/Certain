@@ -6,6 +6,7 @@ const api = {
   addAccount: (input: unknown) => ipcRenderer.invoke('accounts:add', input),
   syncAccount: (accountId: number) => ipcRenderer.invoke('mail:sync', accountId),
   listMessages: (accountId?: number, folderPath?: string) => ipcRenderer.invoke('messages:list', accountId, folderPath),
+  searchMessages: (query: string, accountId?: number) => ipcRenderer.invoke('messages:search', query, accountId),
   getMessage: (id: number) => ipcRenderer.invoke('messages:get', id),
   getLayout: () => ipcRenderer.invoke('layout:get'),
   saveLayout: (layout: unknown) => ipcRenderer.invoke('layout:save', layout),

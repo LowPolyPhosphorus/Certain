@@ -55,6 +55,27 @@ export function registerIpc(): void {
             .all()
     })
 
+    ipcMain.handle('messages:search', (_e, query: string, accountId?: number) => {
+        const match = query.split(/\s+/).filter(Boolean).map((w) => `"${w.replace(/"/g, '')}"`).join(' AND ')
+        if (!match) return []
+        if (accountId) {
+            return getDb()
+                .prepare(
+                    `SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_Id
+                    FROM messages_fts f JOIN messages m ON m.id = f.rowid
+                    WHERE messages_fts MATCH ? AND m.account_id = ? ORDER BY m.date DESC LIMIT 200`
+                )
+                .all(match, accountId)
+        }
+        return getDb()
+            .prepare(
+                `SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_id
+                FROM message_fts f JOIN messages m ON m.id = f.rowid
+                WHERE messages_fts MATCH ? ORDER BY m.date DESC LIMIT 200`
+            )
+            .all(match)
+    })
+
     ipcMain.handle('messages:get', (_e, id: number) => {
         return getDb().prepare('SELECT * FROM messages WHERE id = ?').get(id)
     })
