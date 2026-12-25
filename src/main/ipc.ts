@@ -20,7 +20,25 @@ export function registerIpc(): void {
         return await syncAccount(accountId)
     })
 
-    ipcMain.handle('messages:list', (_e, accountId?: number) => {
+    ipcMain.handle('messages:list', (_e, accountId?: number, folderPath?: string) => {
+        if (folderPath && accountId) {
+            return getDb()
+                .prepare(
+                    `SELECT m.id, m.subject, m.from_name, m.from_address, m.data, m.snippet, m.seen, m.account_id
+                    FROM messages m JOIN folders f ON f.id = m.folder_id
+                    WHERE f.path = ? AND m.account_id = ? ORDER BY m.date DESC LIMIT 200`
+                )
+                .all(folderPath, accountId)
+        }
+        if (folderPath) {
+            return getDb()
+                .prepare(
+                    `SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_id
+                    FROM messages m JOIN folders f ON f.id = m.folder_id
+                    WHERE f.path = ? ORDER BY m.date DESC LIMIT 200`
+                )
+                .all(folderPath)
+        }
         if (accountId) {
             return getDb()
                 .prepare(

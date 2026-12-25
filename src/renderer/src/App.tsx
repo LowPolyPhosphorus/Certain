@@ -28,12 +28,13 @@ function App(): React.JSX.Element {
   const [showAccounts, setShowAccounts] = useState(false)
   const [showAddAccount, setShowAddAccount] = useState(false)
   const [showCompose, setShowCompose] = useState(false)
+  const [folder, setFolder] = useState('INBOX')
 
-  async function refresh(accountId?: number | 'all'): Promise<void> {
+  async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
     const [a, m] = await Promise.all([
       window.api.listAccounts(),
-      window.api.listMessages(id === 'all' ? undefined : id)
+      window.api.listMessages(id === 'all' ? undefined : id, folderPath)
     ])
     setAccounts(a)
     setMessages(m)
@@ -179,7 +180,7 @@ function App(): React.JSX.Element {
     setShowCompose(true)
   }
 
-  const shownMessages = view === 'primary' ? messages.slice(0, 25) : messages
+  const shownMessages = folder === 'INBOX' && view == 'primary' ? messages.slice(0, 25) : messages
   const activeLabel =
     activeAccountId === 'all'
       ? 'All accounts'
@@ -213,6 +214,12 @@ function App(): React.JSX.Element {
       <div className="workspace">
         <aside className="sidebar">
           <button className="compose-btn" onClick={() => setShowCompose(true)}>Compose</button>
+          <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}>Inbox</button>
+          <button className="nav-item" disabled>Drafts</button>
+          <button className="nav-item" disabled>Sent</button>
+          <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}>Trash</button>
+          <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}>Archive</button>
+          <button className="nav-item" disabled>Spam</button>
           <button className={`nav-item ${view === 'primary' ? 'active' : ''}`} onClick={() => setView('primary')}>Primary</button>
           <button className={`nav-item ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}>All Mail</button>
           <div className="nav-spacer" />
@@ -222,7 +229,7 @@ function App(): React.JSX.Element {
 
         <section className="list-pane">
           <div className="pane-head">
-            <div>{view === 'primary' ? 'Primary' : 'All Mail'}</div>
+            <div>{folder !== 'INBOX' ? folder: view === 'primary' ? 'Primary' : 'All Mail'}</div>
             <button onClick={onSync} disabled={busy}>Sync</button>
           </div>
           {shownMessages.length === 0 && <div className="muted pad">No messages. Add an account and sync.</div>}

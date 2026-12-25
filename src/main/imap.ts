@@ -262,7 +262,9 @@ export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
         await client.logout().catch(() => {})
     }
 
-    getDb().prepare('DELETE FROM messages WHERE id = ?').run(messageId)
+    getDb().prepare(`INSERT INTO folder (account_id, path, name) VALUE (?, 'Archive', 'Archive') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
+    const archiveFolder = getDb().prepare('SELECT id FROM folders WHERE account_Id = ?').get(row.account_id, 'Archive') as { id: number }
+    getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(archiveFolder.id, messageId)
     return { ok: true }
 }
 
@@ -302,10 +304,13 @@ export async function deleteMessage(messageId: number): Promise<{ ok: true }> {
         } finally {
             lock.release()
         }
+
     } finally {
         await client.logout().catch(() => {})
     }
 
-    getDb().prepare('DELETE FROM messages WHERE id = ?').run(messageId)
+    getDb().prepare(`INSERT INTO folders (account_id, path, name) VALUES (?, 'Trash', 'Trash') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
+    const trashFolder = getDb().prepare(`SELECT id FROM folders WHERE account_id = ? AND path = ?`).get(row.account_id, 'Trash') as { id: number }
+    getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(trashFolder.id, messageId)
     return { ok: true }
 }
