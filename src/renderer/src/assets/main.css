@@ -52,3 +52,29 @@ hr { border: 0; border-top: 1px solid #ddd; margin: 10px 0; }
 .compose-form { flex-direction: column; }
 .compose-form input, .compose-form select { flex: none; width: 100%; }
 .compose-form textarea { width: 100%; flex: none; resize: vertical; min-height: 180px; }
+body { background: #3d3d3d; color: #ececec; }
+.topbar { background: #454545; border-bottom-color: #5a5a5a; }
+.sidebar { background: #525252; border-right-color: #5a5a5a; }
+.list-pane { background: #5f5f5f; border-right-color: #5a5a5a; }
+.message-pane { background: #4a4a4a; }
+.pane-head { border-bottom-color: #5a5a5a; }
+.muted { color: #bdbdbd; }
+.sidebar-status { color: #bdbdbd; }
+.msg-from { color: #d8d8d8; }
+.msg-snippet { color: #c4c4c4; }
+.msg-row { border-bottom-color: #666; }
+.msg-row:hover { background: #6d6d6d; }
+.msg-row.active { background: #767676; }
+.nav-item.active { background: #676767; }
+button { background: #5a5a5a; border-color: #777; color: #ececec; }
+input, select, textarea { background: #4a4a4a; border-color: #777; color: #ececec; }
+.dropdown { background: #525252; border-color: #6a6a6a; }
+.dropdown-item.active { background: #666; }
+.modal, .compose-popup { background: #525252; border-color: #6a6a6a; color: #ececec; }
+.compose-btn { border: 1px solid #8be08b; color: #b7f0b1; background: #3f4a3f; }
+hr { border-top-color: #666; }
+body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+.msg-row { display: flex; gap: 10px; align-items: flex-start; }
+.msg-avatar { width: 36px; height: 36px; flex: none; border-radius: 999px; background: #2e7d46; color: #eaffea; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.msg-main { flex: 1; min-width: 0; }
+.msg-date { flex: none; font-size: 11px; color: #d0d0d0; padding-top: 2px;}

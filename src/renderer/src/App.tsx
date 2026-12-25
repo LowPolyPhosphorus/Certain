@@ -204,9 +204,13 @@ function App(): React.JSX.Element {
           {shownMessages.length === 0 && <div className="muted pad">No messages. Add an account and sync.</div>}
           {shownMessages.map((m) => (
             <button key={m.id} className={`msg-row ${m.seen ? '' : 'unread'} ${selected?.id === m.id ? 'active' : ''}`} onClick={() => openMessage(m.id)}>
+              <div className="msg-avatar">{(m.from_name || m.from_address || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
+              <div className="msg-main">
               <div className="msg-from">{m.from_name || m.from_address || '(unknown)'}</div>
               <div className="msg-subject">{m.subject || '(no subject)'}</div>
               <div className="msg-snippet">{m.snippet}</div>
+              </div>
+              <div className="msg-date">{m.date ? new Date(m.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}</div>
             </button>
           ))}
         </section>
