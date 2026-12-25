@@ -24,7 +24,7 @@ export function registerIpc(): void {
         if (folderPath && accountId) {
             return getDb()
                 .prepare(
-                    `SELECT m.id, m.subject, m.from_name, m.from_address, m.data, m.snippet, m.seen, m.account_id
+                    `SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_id
                     FROM messages m JOIN folders f ON f.id = m.folder_id
                     WHERE f.path = ? AND m.account_id = ? ORDER BY m.date DESC LIMIT 200`
                 )

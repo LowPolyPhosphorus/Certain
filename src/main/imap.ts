@@ -262,8 +262,8 @@ export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
         await client.logout().catch(() => {})
     }
 
-    getDb().prepare(`INSERT INTO folder (account_id, path, name) VALUE (?, 'Archive', 'Archive') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
-    const archiveFolder = getDb().prepare('SELECT id FROM folders WHERE account_Id = ?').get(row.account_id, 'Archive') as { id: number }
+    getDb().prepare(`INSERT INTO folders (account_id, path, name) VALUES (?, 'Archive', 'Archive') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
+    const archiveFolder = getDb().prepare('SELECT id FROM folders WHERE account_Id = ? AND path = ?').get(row.account_id, 'Archive') as { id: number }
     getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(archiveFolder.id, messageId)
     return { ok: true }
 }
