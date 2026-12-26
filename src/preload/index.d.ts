@@ -33,6 +33,13 @@ export type MessageRow = {
   body_text?: string | null
 }
 
+export type TagRow = {
+  id: number
+  name: string
+  color: string | null
+  applied?: number
+}
+
 export type SendInput = {
   accountId: number
   to: string
@@ -46,6 +53,10 @@ export interface Api {
   syncAccount: (accountId: number) => Promise<{ added: number }>
   listMessages: (accountId?: number, folderPath?: string) => Promise<MessageRow[]>
   searchMessages: (query: string, accountId?: number) => Promise<MessageRow[]>
+  listTags: (messageId?: number) => Promise<TagRow[]>
+  addTag: (name: string, color: string, messageId?: number) => Promise<{ ok: true }>
+  removeTag: (messageId: number, name: string) => Promise<{ ok: true }>
+  listByTag: (tagName: string, accountId?: number) => Promise<MessageRow[]>
   getMessage: (id: number) => Promise<MessageRow | null>
   getLayout: () => Promise<unknown | null>
   saveLayout: (layout: unknown) => Promise<{ ok: true }>

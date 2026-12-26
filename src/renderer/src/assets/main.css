@@ -82,3 +82,8 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .msg-avatar.big { width: 48px; height: 48px; font-size: 16px; }
 .msg-head-main { flex: 1; min-width: 0; }
 .msg-head-actions { flex: none; display: flex; gap: 8px; }
+.nav-label-head { font-size: 12px; color: #bdbdbd; padding: 10px 10px 4px; font-weight: 600; }
+.tag-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 8px; }
+.tag-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tag-chip { border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+.new-label-form { display: flex; flex-direction: column; gap: 6px; padding: 4px 10px 8px; }

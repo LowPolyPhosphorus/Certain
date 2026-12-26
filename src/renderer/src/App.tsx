@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AccountRow, MessageRow } from '../../preload/index.d'
+import type { AccountRow, MessageRow, TagRow } from '../../preload/index.d'
 
 type View = 'primary' | 'all'
 
@@ -30,6 +30,11 @@ function App(): React.JSX.Element {
   const [showCompose, setShowCompose] = useState(false)
   const [folder, setFolder] = useState('INBOX')
   const [query, setQuery] = useState('')
+  const [labels, setLabels] = useState<TagRow[]>([])
+  const [activeTag, setActiveTag] = useState<string | null>(null)
+  const [showNewLabel, setShowNewLabel] = useState(false)
+  const [labelName, setLabelName] = useState('')
+  const [labelColor, setLabelColor] = useState('#2e7d46')
 
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
@@ -39,6 +44,8 @@ function App(): React.JSX.Element {
     ])
     setAccounts(a)
     setMessages(m)
+    setActiveTag(null)
+    void loadLabels()
     if (a.length > 0 && sendAccountId === '') setSendAccountId(a[0].id)
   }
 
@@ -118,6 +125,7 @@ function App(): React.JSX.Element {
   async function openMessage(id: number): Promise<void> {
     const m = await window.api.getMessage(id)
     setSelected(m)
+    void loadLabels(m?.id)
     if (m && !m.seen) {
       setMessages((prev) => prev.map((x) => (x.id === id ? { ...x, seen: 1 } : x)))
       window.api.setMessageSeen(id, true).catch((err) => setStatus(`Error: ${String(err)}`))
@@ -191,11 +199,44 @@ function App(): React.JSX.Element {
     setShowCompose(true)
   }
 
+  async function loadLabels(id?: number): Promise<void> {
+    setLabels(await window.api.listTags(id))
+  }
+
+  async function onShowTag(name: string): Promise<void> {
+    setActiveTag(name)
+    setSelected(null)
+    setMessages(await window.api.listByTag(name, activeAccountId === 'all' ? undefined : activeAccountId))
+  }
+
+  async function onCreateLabel(): Promise<void> {
+    const name = labelName.trim()
+    if (!name) return
+    await window.api.addTag(name, /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(labelColor.trim()) ? labelColor.trim() : '#2e7d46')
+    setLabelName('')
+    setLabelColor('#2e7d46')
+    setShowNewLabel(false)
+    await loadLabels(selected?.id)
+  }
+
+  async function onAssignTag(name: string): Promise<void> {
+    if (!selected) return
+    await window.api.addTag(name, '#2e7d46', selected.id)
+    await loadLabels(selected.id)
+  }
+
+  async function onRemoveTag(name: string): Promise<void> {
+    if (!selected) return
+    await window.api.removeTag(selected.id, name)
+    await loadLabels(selected.id)
+  }
+
   const shownMessages = folder === 'INBOX' && view == 'primary' ? messages.slice(0, 25) : messages
   const activeLabel =
     activeAccountId === 'all'
       ? 'All accounts'
       : accounts.find((a) => a.id === activeAccountId)?.email || 'Account'
+      const messageTags = labels.filter((t) => t.applied)
 
   return (
     <div className="app">
@@ -231,6 +272,18 @@ function App(): React.JSX.Element {
           <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}>Trash</button>
           <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}>Archive</button>
           <button className="nav-item" disabled>Spam</button>
+          <div className="nav-label-head">Labels</div>
+          {labels.map((t) => (
+            <button key={t.id} className={`nav-item ${activeTag === t.name ? 'active' : ''}`} onClick={() => void onShowTag(t.name)}><span className="tag-dot" style={{ background: t.color || '#2e7d46' }} />{t.name}</button>
+          ))}
+          <button className="nav-item" onClick={() => setShowNewLabel((v) => !v)}>+ New label</button>
+          {showNewLabel && (
+            <div className="new-label-form">
+              <input placeholder="Name" value={labelName} onChange={(e) => setLabelName(e.target.value)} />
+              <input placeholder="#2e7d46" value={labelColor} onChange={(e) => setLabelColor(e.target.value)} />
+              <button className="nav-item" onClick={onCreateLabel}>Create Label</button>
+            </div>
+          )}
           <button className={`nav-item ${view === 'primary' ? 'active' : ''}`} onClick={() => setView('primary')}>Primary</button>
           <button className={`nav-item ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}>All Mail</button>
           <div className="nav-spacer" />
@@ -267,6 +320,9 @@ function App(): React.JSX.Element {
               <div className="msg-subject big">{selected.subject}</div>
               <div className="muted">From: {selected.from_name} &lt;{selected.from_address}&gt;</div>
               <div className="muted">Date: {selected.date ? new Date(selected.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</div>
+              {messageTags.length > 0 && (
+                <div className="tag-chips">{messageTags.map((t) => <button key={t.id} type="button" className="tag-chip" style={{ borderColor: t.color || '#2e7d46' }} onClick={() => void onRemoveTag(t.name)}>{t.name} x</button>)}</div>
+              )}
               </div>
               <div className="msg-head-actions">
                 <button onClick={onReply}>Reply</button>
@@ -277,6 +333,10 @@ function App(): React.JSX.Element {
                 <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
                 <button onClick={onArchive} disabled={busy}>Archive</button>
                 <button onClick={onDelete} disabled={busy}>Delete</button>
+                <select value="" onChange={(e) => { if (e.target.value) void onAssignTag(e.target.value) }}>
+                  <option value="" disabled>Label</option>
+                  {labels.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
+                </select>
               </div>
               <hr />
               {selected.body_html ? (

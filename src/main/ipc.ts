@@ -70,7 +70,7 @@ export function registerIpc(): void {
         return getDb()
             .prepare(
                 `SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_id
-                FROM message_fts f JOIN messages m ON m.id = f.rowid
+                FROM messages_fts f JOIN messages m ON m.id = f.rowid
                 WHERE messages_fts MATCH ? ORDER BY m.date DESC LIMIT 200`
             )
             .all(match)
@@ -108,5 +108,33 @@ export function registerIpc(): void {
 
     ipcMain.handle('messages:delete', async (_default, id: number) => {
         return await deleteMessage(id)
+    })
+
+    ipcMain.handle('tags:list', (_e, messageId?: number) => {
+        return getDb()
+            .prepare(`SELECT t.id, t.name, t.color, MAX(CASE WHEN mt.message_id = ? THEN 1 ELSE 0 END) as applied FROM tags T LEFT JOIN message_tags mt ON mt.tag_id = t.id GROUP BY t.id ORDER BY t.name`)
+            .all(messageId ?? -1)
+    })
+
+    ipcMain.handle('tags:add', (_e, name: string, color: string, messageId?: number) => {
+        getDb().prepare(`INSERT INTO tags (name, color) VALUES (?, ?) ON CONFLICT(name) DO NOTHING`).run(name, color)
+        if (messageId) {
+            const tag = getDb().prepare('SELECT id FROM tags WHERE name = ?').get(name) as { id: number }
+            getDb().prepare('INSERT OR IGNORE INTO message_tags (message_id, tag_id) VALUES (?, ?)').run(messageId, tag.id)
+        }
+        return { ok: true }
+    })
+
+    ipcMain.handle('tags:remove', (_e, messageId: Number, name: string) => {
+        getDb().prepare('DELETE FROM message_tags WHERE message_id = ? AND tag_id = (SELECT id FROM tags WHERE name = ?)').run(messageId, name)
+        return { ok: true }
+    })
+    
+    ipcMain.handle('messages:listByTag', (_e, tagName: string, accountId?: number) => {
+        const where = accountId ? 't.name = ? AND m.account_id = ?' : 't.name = ?'
+        const params = accountId ? [tagName, accountId] : [tagName]
+        return getDb()
+            .prepare(`SELECT m.id, m.subject, m.from_name, m.from_address, m.date, m.snippet, m.seen, m.account_id FROM messages m JOIN message_tags mt ON mt.message_id = m.id JOIN tags t ON t.id = mt.tag_id WHERE ${where} ORDER BY m.date DESC LIMIT 200`)
+            .all(...params)
     })
 }
