@@ -87,3 +87,6 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .tag-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .tag-chip { border-radius: 999px; padding: 2px 10px; font-size: 12px; }
 .new-label-form { display: flex; flex-direction: column; gap: 6px; padding: 4px 10px 8px; }
+.tag-colors { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag-swatch { width: 22px; height: 22px; border-radius: 999px; padding: 0; border: 2px solid transparent; }
+.tag-swatch.active { border-color: #ececec; }

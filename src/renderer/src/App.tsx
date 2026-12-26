@@ -14,6 +14,8 @@ const emptyForm = {
   password: ''
 }
 
+const LABEL_COLORS = ['#2e7d46', '#3b82f6', "#eab300", '#f97316', '#ef4444', '#a855f7', '#ec4899', '#14b8a6', '#e5e7eb', '#111827']
+
 function App(): React.JSX.Element {
   const [accounts, setAccounts] = useState<AccountRow[]>([])
   const [messages, setMessages] = useState<MessageRow[]>([])
@@ -280,6 +282,11 @@ function App(): React.JSX.Element {
           {showNewLabel && (
             <div className="new-label-form">
               <input placeholder="Name" value={labelName} onChange={(e) => setLabelName(e.target.value)} />
+              <div className="tag-colors">
+                {LABEL_COLORS.map((c) => (
+                  <button key={c} type="button" className={`tag-swatch ${labelColor.toLocaleLowerCase() === c ? 'actove' : ''}`} style={{ background: c }} onClick={() => setLabelColor(c)} />
+                ))}
+              </div>
               <input placeholder="#2e7d46" value={labelColor} onChange={(e) => setLabelColor(e.target.value)} />
               <button className="nav-item" onClick={onCreateLabel}>Create Label</button>
             </div>
