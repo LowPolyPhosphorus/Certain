@@ -37,6 +37,7 @@ function App(): React.JSX.Element {
   const [showNewLabel, setShowNewLabel] = useState(false)
   const [labelName, setLabelName] = useState('')
   const [labelColor, setLabelColor] = useState('#2e7d46')
+  const [showMore, setShowMore] = useState(false)
 
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
@@ -127,6 +128,7 @@ function App(): React.JSX.Element {
   async function openMessage(id: number): Promise<void> {
     const m = await window.api.getMessage(id)
     setSelected(m)
+    setShowMore(false)
     void loadLabels(m?.id)
     if (m && !m.seen) {
       setMessages((prev) => prev.map((x) => (x.id === id ? { ...x, seen: 1 } : x)))
@@ -284,7 +286,7 @@ function App(): React.JSX.Element {
               <input placeholder="Name" value={labelName} onChange={(e) => setLabelName(e.target.value)} />
               <div className="tag-colors">
                 {LABEL_COLORS.map((c) => (
-                  <button key={c} type="button" className={`tag-swatch ${labelColor.toLocaleLowerCase() === c ? 'actove' : ''}`} style={{ background: c }} onClick={() => setLabelColor(c)} />
+                  <button key={c} type="button" className={`tag-swatch ${labelColor.toLocaleLowerCase() === c ? 'active' : ''}`} style={{ background: c }} onClick={() => setLabelColor(c)} />
                 ))}
               </div>
               <input placeholder="#2e7d46" value={labelColor} onChange={(e) => setLabelColor(e.target.value)} />
@@ -336,14 +338,22 @@ function App(): React.JSX.Element {
                 <button onClick={onForward}>Fwd</button>
               </div>
             </div>
-              <div className="panel-actions">
-                <button onClick={onToggleSeen} disabled={busy}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
+              <div className="msg-toolbar">
                 <button onClick={onArchive} disabled={busy}>Archive</button>
                 <button onClick={onDelete} disabled={busy}>Delete</button>
+                <button disabled>Snooze</button>
                 <select value="" onChange={(e) => { if (e.target.value) void onAssignTag(e.target.value) }}>
                   <option value="" disabled>Label</option>
                   {labels.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
                 </select>
+                <div className="more-wrap">
+                  <button onClick={() => setShowMore((v) => !v)}>More</button>
+                  {showMore && (
+                    <div className="dropdown more-menu">
+                      <button className="dropdown-item" disabled={busy} onClick={() => { setShowMore(false); void onToggleSeen() }}>{selected.seen ? 'Mark unread' : 'Mark read'}</button>
+                    </div>
+                  )}
+                </div>
               </div>
               <hr />
               {selected.body_html ? (

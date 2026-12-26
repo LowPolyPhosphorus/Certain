@@ -90,3 +90,6 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .tag-colors { display: flex; gap: 6px; flex-wrap: wrap; }
 .tag-swatch { width: 22px; height: 22px; border-radius: 999px; padding: 0; border: 2px solid transparent; }
 .tag-swatch.active { border-color: #ececec; }
+.msg-toolbar { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #5a5a5a; margin-bottom: 12px; }
+.more-wrap { position: relative; margin-left: auto; }
+.more-menu { top: 36px; width: 180px; }
