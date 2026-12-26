@@ -3,6 +3,7 @@ import { simpleParser } from 'mailparser'
 import { getDb } from './db'
 import { getSecret, saveSecret } from './store'
 import { verifySmtp } from './mail'
+import { specialUse } from 'imapflow/lib/special-use.js'
 
 export type AccountInput = {
     name: string
@@ -22,6 +23,12 @@ export function requireTls(host: string, port: number): boolean {
         throw new Error('TLS is required for non-localhost connections (use port 993)')
     }
     return secure
+}
+
+async function serverFolderPath(client: ImapFlow, localPath: string): Promise<string> {
+    if (localPath === 'Sent') return (await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent'
+    if (localPath === 'Spam') return (await client.list()).find((b) => b.specialUse === '\\Junk' || /spam/i.test(b.path))?.path ?? 'Spam'
+    return localPath
 }
 
 export async function addAccount(input: AccountInput): Promise<number> {
@@ -90,10 +97,7 @@ export async function syncAccount(accountId: number, folderPath: string = 'INBOX
     await client.connect()
     let added = 0
     try {
-        const serverPath =
-            folderPath === 'Sent'
-                ? ((await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent')
-                : folderPath
+        const serverPath = await serverFolderPath(client, folderPath)
         const lock = await client.getMailboxLock(serverPath)
         try {
             const mailbox = client.mailbox
@@ -221,7 +225,7 @@ export async function setMessageSeen(messageId: number, seen: boolean): Promise<
     })
     await client.connect()
     try {
-        const lock = await client.getMailboxLock(row.folder_path === 'Sent' ? ((await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent') : row.folder_path)
+        const lock = await client.getMailboxLock(await serverFolderPath(client, row.folder_path))
         try {
             if (seen) await client.messageFlagsAdd({ uid: String(row.uid) }, ['\\Seen'], { uid: true })
             else await client.messageFlagsRemove({ uid: String(row.uid) }, ['\\Seen'], { uid: true })
@@ -260,7 +264,7 @@ export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
     })
     await client.connect()
     try {
-        const lock = await client.getMailboxLock(row.folder_path === 'Sent' ? ((await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent') : row.folder_path)
+        const lock = await client.getMailboxLock(await serverFolderPath(client, row.folder_path))
         try {
             await client.messageFlagsRemove({ uid: String(row.uid) }, ['\\Inbox'], { uid: true })
         } finally {
@@ -302,7 +306,7 @@ export async function deleteMessage(messageId: number): Promise<{ ok: true }> {
     try {
         const list = await client.list()
         const trash = list.find((b) => b.specialUse === '\\Trash')
-        const lock = await client.getMailboxLock(row.folder_path === 'Sent' ? (list.find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent') : row.folder_path)
+        const lock = await client.getMailboxLock(await serverFolderPath(client, row.folder_path))
         try {
             if (trash) {
                 await client.messageMove(String(row.uid), trash.path, { uid: true })

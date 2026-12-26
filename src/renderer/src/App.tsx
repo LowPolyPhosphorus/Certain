@@ -95,7 +95,8 @@ function App(): React.JSX.Element {
       for (const a of accounts) {
         const r = await window.api.syncAccount(a.id)
         const s = await window.api.syncAccount(a.id, 'Sent')
-        total += r.added + s.added
+        const p = await window.api.syncAccount(a.id, 'Spam')
+        total += r.added + s.added + p.added
       }
       await refresh()
       setStatus(`Sync done. ${total} new message(s).`)
@@ -276,7 +277,7 @@ function App(): React.JSX.Element {
           <button className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}>Sent</button>
           <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}>Trash</button>
           <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}>Archive</button>
-          <button className="nav-item" disabled>Spam</button>
+          <button className={`nav-item ${folder === 'Spam' ? 'active' : ''}`} onClick={() => { setFolder('Spam'); void refresh(activeAccountId, 'Spam') }}>Spam</button>
           <div className="nav-label-head">Labels</div>
           {labels.map((t) => (
             <button key={t.id} className={`nav-item ${activeTag === t.name ? 'active' : ''}`} onClick={() => void onShowTag(t.name)}><span className="tag-dot" style={{ background: t.color || '#2e7d46' }} />{t.name}</button>
