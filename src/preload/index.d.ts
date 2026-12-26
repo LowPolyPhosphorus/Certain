@@ -50,7 +50,7 @@ export type SendInput = {
 export interface Api {
   listAccounts: () => Promise<AccountRow[]>
   addAccount: (input: AccountInput) => Promise<{ id: number }>
-  syncAccount: (accountId: number) => Promise<{ added: number }>
+  syncAccount: (accountId: number, folderPath?: string) => Promise<{ added: number }>
   listMessages: (accountId?: number, folderPath?: string) => Promise<MessageRow[]>
   searchMessages: (query: string, accountId?: number) => Promise<MessageRow[]>
   listTags: (messageId?: number) => Promise<TagRow[]>

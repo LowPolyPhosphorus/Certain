@@ -94,7 +94,8 @@ function App(): React.JSX.Element {
       let total = 0
       for (const a of accounts) {
         const r = await window.api.syncAccount(a.id)
-        total += r.added
+        const s = await window.api.syncAccount(a.id, 'Sent')
+        total += r.added + s.added
       }
       await refresh()
       setStatus(`Sync done. ${total} new message(s).`)
@@ -272,7 +273,7 @@ function App(): React.JSX.Element {
           <button className="compose-btn" onClick={() => setShowCompose(true)}>Compose</button>
           <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}>Inbox</button>
           <button className="nav-item" disabled>Drafts</button>
-          <button className="nav-item" disabled>Sent</button>
+          <button className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}>Sent</button>
           <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}>Trash</button>
           <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}>Archive</button>
           <button className="nav-item" disabled>Spam</button>

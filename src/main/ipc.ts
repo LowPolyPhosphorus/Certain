@@ -16,8 +16,8 @@ export function registerIpc(): void {
         return { id }
     })
 
-    ipcMain.handle('mail:sync', async (_e, accountId: number) => {
-        return await syncAccount(accountId)
+    ipcMain.handle('mail:sync', async (_default, accountId: number, folderPath?: string) => {
+        return await syncAccount(accountId, folderPath)
     })
 
     ipcMain.handle('messages:list', (_e, accountId?: number, folderPath?: string) => {
@@ -125,7 +125,7 @@ export function registerIpc(): void {
         return { ok: true }
     })
 
-    ipcMain.handle('tags:remove', (_e, messageId: Number, name: string) => {
+    ipcMain.handle('tags:remove', (_e, messageId: number, name: string) => {
         getDb().prepare('DELETE FROM message_tags WHERE message_id = ? AND tag_id = (SELECT id FROM tags WHERE name = ?)').run(messageId, name)
         return { ok: true }
     })

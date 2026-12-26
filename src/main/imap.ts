@@ -15,7 +15,7 @@ export type AccountInput = {
     password: string
 }
 
-function requireTls(host: string, port: number): boolean {
+export function requireTls(host: string, port: number): boolean {
     const isLocal = ['localhost', '127.0.0.1', '::1'].includes(host)
     const secure = port === 993
     if (!isLocal && !secure) {
@@ -72,7 +72,7 @@ export async function addAccount(input: AccountInput): Promise<number> {
     return accountId
 }
 
-export async function syncAccount(accountId: number): Promise<{ added: number }> {
+export async function syncAccount(accountId: number, folderPath: string = 'INBOX'): Promise<{ added: number }> {
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as any
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${accountId}:password`)
@@ -90,7 +90,11 @@ export async function syncAccount(accountId: number): Promise<{ added: number }>
     await client.connect()
     let added = 0
     try {
-        const lock = await client.getMailboxLock('INBOX')
+        const serverPath =
+            folderPath === 'Sent'
+                ? ((await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent')
+                : folderPath
+        const lock = await client.getMailboxLock(serverPath)
         try {
             const mailbox = client.mailbox
             if (!mailbox) throw new Error('INBOX not available')
@@ -99,14 +103,14 @@ export async function syncAccount(accountId: number): Promise<{ added: number }>
             getDb()
                 .prepare(
                     `INSERT INTO folders (account_id, path, name, uidvalidity, uidnext)
-                    VALUES (?, 'INBOX', 'INBOX', ?, ?)
+                    VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(account_id, path) DO UPDATE SET uidvalidity=excluded.uidvalidity, uidnext=excluded.uidnext`
                 )
-            .run(accountId, uidValidity, Number(mailbox.uidNext ?? 0))
+            .run(accountId, folderPath, folderPath, uidValidity, Number(mailbox.uidNext ?? 0))
 
             const folder = getDb()
                 .prepare('SELECT id, uidvalidity FROM folders WHERE account_id = ? AND path = ?')
-                .get(accountId, 'INBOX') as { id: number; uidvalidity: number }
+                .get(accountId, folderPath) as { id: number; uidvalidity: number }
 
             if (folder.uidvalidity !== uidValidity) {
                 getDb().prepare('DELETE FROM messages WHERE folder_id = ?').run(folder.id)
@@ -198,6 +202,10 @@ export async function setMessageSeen(messageId: number, seen: boolean): Promise<
         )
         .get(messageId) as { id: number; uid: number; account_id: number; folder_path: string } | undefined
     if (!row) throw new Error('Message not found')
+    if (row.folder_path === 'Archive' || row.folder_path === 'Trash') {
+        getDb().prepare('UPDATE messages SET seen = ? WHERE id = ?').run(seen ? 1 : 0, messageId)
+        return { ok: true }
+    } 
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${row.account_id}:password`)
@@ -213,7 +221,7 @@ export async function setMessageSeen(messageId: number, seen: boolean): Promise<
     })
     await client.connect()
     try {
-        const lock = await client.getMailboxLock(row.folder_path)
+        const lock = await client.getMailboxLock(row.folder_path === 'Sent' ? ((await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent') : row.folder_path)
         try {
             if (seen) await client.messageFlagsAdd({ uid: String(row.uid) }, ['\\Seen'], { uid: true })
             else await client.messageFlagsRemove({ uid: String(row.uid) }, ['\\Seen'], { uid: true })
@@ -252,7 +260,7 @@ export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
     })
     await client.connect()
     try {
-        const lock = await client.getMailboxLock(row.folder_path)
+        const lock = await client.getMailboxLock(row.folder_path === 'Sent' ? ((await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent') : row.folder_path)
         try {
             await client.messageFlagsRemove({ uid: String(row.uid) }, ['\\Inbox'], { uid: true })
         } finally {
@@ -294,7 +302,7 @@ export async function deleteMessage(messageId: number): Promise<{ ok: true }> {
     try {
         const list = await client.list()
         const trash = list.find((b) => b.specialUse === '\\Trash')
-        const lock = await client.getMailboxLock(row.folder_path)
+        const lock = await client.getMailboxLock(row.folder_path === 'Sent' ? (list.find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent') : row.folder_path)
         try {
             if (trash) {
                 await client.messageMove(String(row.uid), trash.path, { uid: true })
