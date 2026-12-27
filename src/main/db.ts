@@ -111,5 +111,8 @@ export function initDb(): Database.Database {
             VALUES (new.id, new.subject, new.from_name, new.from_address, new.body_text);
         END;
         `)
+        try {
+            db.exec('ALTER TABLE messages ADD COLUMN to_address TEXT')
+        } catch {}
         return db
 }

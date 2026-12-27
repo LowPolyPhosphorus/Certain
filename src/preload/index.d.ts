@@ -26,6 +26,7 @@ export type MessageRow = {
   from_name: string
   from_address: string
   date: string | null
+  to_address?: string | null
   snippet: string
   seen: number
   account_id: number
@@ -61,6 +62,7 @@ export interface Api {
   getLayout: () => Promise<unknown | null>
   saveLayout: (layout: unknown) => Promise<{ ok: true }>
   sendMail: (input: SendInput) => Promise<{ ok: true }>
+  saveDraft: (input: SendInput) => Promise<{ ok: true }>
   setMessageSeen: (id: number, seen: boolean) => Promise<{ ok: true }>
   archiveMessage: (id: number) => Promise<{ ok: true }>
   deleteMessage: (id: number) => Promise<{ ok: true }>

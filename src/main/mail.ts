@@ -31,6 +31,26 @@ export async function verifySmtp(input: {
     }
 }
 
+async function appendCopy(account: any, password: string, raw: Buffer, kind: 'Sent' | 'Drafts'): Promise<void> {
+    const client = new ImapFlow({
+        host: account.imap_host,
+        port: Number(account.imap_port),
+        secure: requireTls(account.imap_host, Number(account.imap_port)),
+        auth: { user: account.username, pass: password },
+        logger: false
+    })
+    await client.connect()
+    try {
+        const boxes = await client.list()
+        const mailbox = kind === 'Sent'
+            ? boxes.find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))
+            : boxes.find((b) => b.specialUse === '\\Drafts' || /drafts/i.test(b.path))
+        if (mailbox) await client.append(mailbox.path, raw, kind === 'Sent' ? ['\\Seen'] : [])
+    } finally {
+        await client.logout().catch(() => {})
+    }
+}
+
 export async function sendMail(input: SendInput): Promise<{ ok: true }> {
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as any
     if (!account) throw new Error('Account not found')
@@ -53,23 +73,21 @@ export async function sendMail(input: SendInput): Promise<{ ok: true }> {
     await transporter.sendMail(message)
 
     try {
-        const client = new ImapFlow({
-            host: account.imap_host,
-            port: Number(account.imap_port),
-            secure: requireTls(account.imap_host, Number(account.imap_port)),
-            auth: { user: account.username, pass: password },
-            logger: false
-        })
-        await client.connect()
-        try {
-            const sent = (await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))
-            if (sent) await client.append(sent.path, built.message as Buffer, ['\\Seen'])
-        } finally {
-            await client.logout().catch(() => {})
-        }
+        await appendCopy(account, password, built.message as Buffer, 'Sent')
     } catch (err) {
         console.error('Failed to save Sent copy', err)
     }
 
+    return { ok: true }
+}
+
+export async function saveDraft(input: SendInput): Promise<{ ok: true }> {
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as any
+    if (!account) throw new Error('Account not found')
+    const password = getSecret(`account:${input.accountId}:password`)
+    if (!password) throw new Error('No password stored for account')
+    const streamTransporter = nodemailer.createTransport({ streamTransport: true, buffer: true })
+    const built = await streamTransporter.sendMail({ from: account.email, to: input.to, subject: input.subject, text: input.text })
+    await appendCopy(account, password, built.message as Buffer, 'Drafts')
     return { ok: true }
 }

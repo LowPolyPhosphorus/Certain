@@ -38,6 +38,7 @@ function App(): React.JSX.Element {
   const [labelName, setLabelName] = useState('')
   const [labelColor, setLabelColor] = useState('#2e7d46')
   const [showMore, setShowMore] = useState(false)
+  const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
 
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
@@ -96,7 +97,8 @@ function App(): React.JSX.Element {
         const r = await window.api.syncAccount(a.id)
         const s = await window.api.syncAccount(a.id, 'Sent')
         const p = await window.api.syncAccount(a.id, 'Spam')
-        total += r.added + s.added + p.added
+        const d = await window.api.syncAccount(a.id, 'Drafts')
+        total += r.added + s.added + p.added + d.added
       }
       await refresh()
       setStatus(`Sync done. ${total} new message(s).`)
@@ -119,6 +121,7 @@ function App(): React.JSX.Element {
       await window.api.sendMail({ accountId: Number(sendAccountId), ...compose })
       setCompose({ to: '', subject: '', text: '' })
       setShowCompose(false)
+      if (editingDraftId) void window.api.deleteMessage(editingDraftId).then(() => { setEditingDraftId(null); void refresh() })
       setStatus('Sent.')
     } catch (err) {
       setStatus(`Send error: ${String(err)}`)
@@ -127,8 +130,35 @@ function App(): React.JSX.Element {
     }
   }
 
+  async function onSaveDraft(): Promise<void> {
+    if (sendAccountId === '') {
+      setStatus('Add an account first.')
+      return
+    }
+    setBusy(true)
+    try {
+      await window.api.saveDraft({ accountId: Number(sendAccountId), ...compose })
+      setCompose({ to: '', subject: '', text: '' })
+      setShowCompose(false)
+      setEditingDraftId(null)
+      setStatus('Draft saved.')
+      await refresh()
+    } catch (err) {
+      setStatus(`Draft error: ${string(err)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function openMessage(id: number): Promise<void> {
     const m = await window.api.getMessage(id)
+    if (m && folder === 'Drafts') {
+      setEditingDraftId(m.id)
+      setSendAccountId(m.account_id)
+      setCompose({ to: m.to_address || '', subject: m.subject || '', text: m.body_text || '' })
+      setShowCompose(true)
+      return
+    }
     setSelected(m)
     setShowMore(false)
     void loadLabels(m?.id)
@@ -273,7 +303,7 @@ function App(): React.JSX.Element {
         <aside className="sidebar">
           <button className="compose-btn" onClick={() => setShowCompose(true)}>Compose</button>
           <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}>Inbox</button>
-          <button className="nav-item" disabled>Drafts</button>
+          <button className={`nav-item ${folder === 'Drafts' ? 'active' : ''}`} onClick={() => { setFolder('Drafts'); void refresh(activeAccountId, 'Drafts') }}>Drafts</button>
           <button className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}>Sent</button>
           <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}>Trash</button>
           <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}>Archive</button>
@@ -394,7 +424,7 @@ function App(): React.JSX.Element {
         <div className="compose-popup">
           <div className="compose-head">
             <span>New message</span>
-            <button type="button" onClick={() => setShowCompose(false)}>X</button>
+            <button type="button" onClick={() => { setShowCompose(false); setEditingDraftId(null) }}>X</button>
           </div>
           <form className="compose-form" onSubmit={onSend}>
             <select value={sendAccountId} onChange={(e) => setSendAccountId(Number(e.target.value))}>
@@ -404,6 +434,7 @@ function App(): React.JSX.Element {
             <input placeholder="To" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} required />
             <input placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} required />
             <textarea placeholder="Message" value={compose.text} onChange={(e) => setCompose({ ...compose, text: e.target.value })} required />
+            <button type="button" disabled={busy} onClick={onSaveDraft}>Save draft</button>
             <button type="submit" disabled={busy}>Send</button>
           </form>
         </div>

@@ -27,6 +27,7 @@ export function requireTls(host: string, port: number): boolean {
 
 async function serverFolderPath(client: ImapFlow, localPath: string): Promise<string> {
     if (localPath === 'Sent') return (await client.list()).find((b) => b.specialUse === '\\Sent' || /sent/i.test(b.path))?.path ?? 'Sent'
+    if (localPath === 'Drafts') return (await client.list()).find((b) => b.specialUse === '\\Drafts' || /draft/i.test(b.path))?.path ?? 'Drafts'    
     if (localPath === 'Spam') return (await client.list()).find((b) => b.specialUse === '\\Junk' || /spam/i.test(b.path))?.path ?? 'Spam'
     return localPath
 }
@@ -137,9 +138,9 @@ export async function syncAccount(accountId: number, folderPath: string = 'INBOX
 
             const insertMsg = getDb().prepare(`
                 INSERT OR IGNORE INTO messages
-                    (account_id, folder_id, uid, uidvalidity, message_id, subject, from_name, from_address, date, snippet, body_text, body_html, flags, seen)
+                    (account_id, folder_id, uid, uidvalidity, message_id, subject, from_name, from_address, to_address, date, snippet, body_text, body_html, flags, seen)
                 VALUES
-                    (@account_id, @folder_id, @uid, @uidvalidity, @message_id, @subject, @from_name, @from_address, @date, @snippet, @body_text, @body_html, @flags, @seen)    
+                    (@account_id, @folder_id, @uid, @uidvalidity, @message_id, @subject, @from_name, @from_address, @to_address, @date, @snippet, @body_text, @body_html, @flags, @seen)    
             `)
             const insertAtt = getDb().prepare(`
                 INSERT INTO attachments (message_id, filename, content_type, size, content_id)
@@ -167,6 +168,7 @@ export async function syncAccount(accountId: number, folderPath: string = 'INBOX
                     subject: parsed.subject || '(no subject)',
                     from_name: from?.name || from?.address || '',
                     from_address: from?.address || '',
+                    to_address: msg.envelope?.to?.map((v) => v.address).join(', ') || null,
                     date: parsed.date ? parsed.date.toISOString() : null,
                     snippet,
                     body_text: bodyText,

@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 import { getDb } from './db'
 import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage } from './imap'
-import { sendMail } from './mail'
+import { saveDraft, sendMail } from './mail'
 import _default from 'mailparser'
 
 export function registerIpc(): void {
@@ -96,6 +96,10 @@ export function registerIpc(): void {
 
     ipcMain.handle('mail:send', async (_default, input) => {
         return await sendMail(input)
+    })
+
+    ipcMain.handle('mail:saveDraft', async (_default, input) => {
+        return await saveDraft(input)
     })
     
     ipcMain.handle('messages:setSeen', async (_default, id: number, seen: boolean) => {
