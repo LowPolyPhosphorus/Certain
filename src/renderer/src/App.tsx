@@ -40,6 +40,7 @@ function App(): React.JSX.Element {
   const [labelColor, setLabelColor] = useState('#2e7d46')
   const [showMore, setShowMore] = useState(false)
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
+  const [listWidth, setListWidth] = useState(360)
   const [showSettings, setShowSettings] = useState(false)
   const [appInfo, setAppInfo] = useState<{ version: string; userData: string; } | null>(null)
 
@@ -127,6 +128,21 @@ function App(): React.JSX.Element {
     } finally {
       setBusy(false)
     }
+  }
+
+  function onDragList(e: React.MouseEvent): void {
+    e.preventDefault()
+    const startX = e.clientX
+    const startW = listWidth
+    function onMove(ev: MouseEvent): void {
+      setListWidth(Math.min(Math.max(startW + ev.clientX - startX, 240), Math.round(window.innerWidth * 0.7)))
+    }
+    function onUp(): void {
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup', onUp)
+    }
+    document.addEventListener('mousemove', onMove)
+    document.addEventListener('mouseup', onUp)
   }
 
   async function onSend(e: React.FormEvent): Promise<void> {
@@ -320,7 +336,7 @@ function App(): React.JSX.Element {
         </div>
       </div>
 
-      <div className="workspace">
+      <div className="workspace" style={{ gridTemplateColumns: `180px ${listWidth}px 6px 1fr` }}>
         <aside className="sidebar">
           <button className="compose-btn" onClick={() => setShowCompose(true)}>Compose</button>
           <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}>Inbox</button>
@@ -371,6 +387,8 @@ function App(): React.JSX.Element {
             </button>
           ))}
         </section>
+        
+        <div className="list-divider" onMouseDown={onDragList} />
 
         <section className="message-pane">
           {!selected && <div className="muted pad">Select a message.</div>}

@@ -99,6 +99,16 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .brand-logo { height: 28px; border-radius: 6px; }
 .list-pane { background: #515151; }
 .msg-row { width: auto; background: #707070; border: 0; border-radius: 5px; margin: 8px; }
-.mgs-row:hover { background: #7a7a7a; }
+.msg-row:hover { background: #7a7a7a; }
 .msg-row.active { background: #8c8c8c; }
 .msg-avatar { background: #004324; }
+.sidebar { width: 180px; flex: none; }
+.list-pane { overflow-x: hidden; overflow-y: auto; }
+.message-pane { flex: 1; min-width: 0; }
+.msg-main { overflow: hidden; }
+.msg-from, .msg-subject { overflow-wrap: anywhere; }
+.msg-body-text { overflow-wrap: anywhere; }
+.list-divider { cursor: col-resize; background: transparent; }
+.list-divider:hover { background: #777; }
+.msg-row { width: calc(100% - 16px); }
+.msg-snippet { max-width: 100%; }
