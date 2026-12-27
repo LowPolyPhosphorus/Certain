@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AccountRow, MessageRow, TagRow } from '../../preload/index.d'
+import logoUrl from './assets/logo.svg'
 
 type View = 'primary' | 'all'
 
@@ -296,7 +297,7 @@ function App(): React.JSX.Element {
   return (
     <div className="app">
       <div className="topbar">
-        <div className="brand">CERTAIN</div>
+        <img className="brand-logo" src={logoUrl} alt="Certain logo" />
         <input className="search" placeholder="Search..." value={query} onChange={(e) => void onSearch(e.target.value)} />
         <button className="gear-btn" onClick={() => setShowSettings(true)} title="Settings">⚙</button>
         <div className="profile-wrap">
