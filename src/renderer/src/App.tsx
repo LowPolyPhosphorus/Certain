@@ -356,7 +356,8 @@ function App(): React.JSX.Element {
         </div>
       </div>
 
-      <div className="workspace" style={{ gridTemplateColumns: `180px ${listWidth}px 6px 1fr` }}>
+      <div className="workspace" style={{ gridTemplateColumns: `40px 180px ${listWidth}px 6px 1fr` }}>
+        <div className="rail" />
         <aside className="sidebar">
           <button className="compose-btn" onClick={() => setShowCompose(true)}><img className="nav-icon" src={draftsIconGreen} alt="" /><span>Compose</span><span className="compose-div" /><svg className="compose-chev" viewBox="0 0 24 24" fill="none" stroke="#B3FDAC" strokeWidth="2.5"><path d="m6 9 6 6 6-6" /></svg></button>          <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}><img className="nav-icon" src={folder === 'INBOX' ? inboxIconGreen : inboxIcon} alt="" />Inbox</button>
           <button className={`nav-item ${folder === 'Drafts' ? 'active' : ''}`} onClick={() => { setFolder('Drafts'); void refresh(activeAccountId, 'Drafts') }}><img className="nav-icon" src={folder === 'Drafts' ? draftsIconGreen : draftsIcon} alt="" />Drafts</button>
