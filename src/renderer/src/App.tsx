@@ -11,7 +11,6 @@ import trashIcon from './assets/icons/trash-icon.png'
 import trashIconGreen from './assets/icons/trash-icon-green.png'
 import archiveIcon from './assets/icons/archive-icon.png'
 import archiveIconGreen from './assets/icons/archive-icon-green.png'
-import labelsIcon from './assets/icons/labels-icon.png'
 import spamIcon from './assets/icons/spam-icon.png'
 import spamIconGreen from './assets/icons/spam-icon-green.png'
 
@@ -29,6 +28,14 @@ const emptyForm = {
 }
 
 const LABEL_COLORS = ['#2e7d46', '#3b82f6', "#eab300", '#f97316', '#ef4444', '#a855f7', '#ec4899', '#14b8a6', '#e5e7eb', '#111827']
+
+function TagIcon(props: { color: string }): React.JSX.Element {
+  return (
+    <svg className="tag-icon" width="14" height="14" viewBox="0 0 24 24" style={{ color: props.color }} fill="currentColor">
+      <path d ="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM6.5 8C5.67 8 5 7.33 5 6.5S5.67 5 6.5 5 8 5.67 8 6.5 7.33 8 6.5 8z" />
+    </svg>
+  )
+}
 
 function App(): React.JSX.Element {
   const [accounts, setAccounts] = useState<AccountRow[]>([])
@@ -358,11 +365,11 @@ function App(): React.JSX.Element {
           <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}><img className="nav-icon" src={folder === 'Trash' ? trashIconGreen : trashIcon} alt="" />Trash</button>
           <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}><img className="nav-icon" src={folder === 'Archive' ? archiveIconGreen : archiveIcon} alt="" />Archive</button>
           <button className={`nav-item ${folder === 'Spam' ? 'active' : ''}`} onClick={() => { setFolder('Spam'); void refresh(activeAccountId, 'Spam') }}><img className="nav-icon" src={folder === 'Spam' ? spamIconGreen : spamIcon} alt="" />Spam</button>
-          <div className="nav-label-head"><img className="nav-icon" src={labelsIcon} alt="" />Labels</div>
+          <div className="nav-label-head">Labels</div>
           {labels.map((t) => (
-            <button key={t.id} className={`nav-item ${activeTag === t.name ? 'active' : ''}`} onClick={() => void onShowTag(t.name)}><span className="tag-dot" style={{ background: t.color || '#2e7d46' }} />{t.name}</button>
+            <button key={t.id} className={`nav-item tag-item ${activeTag === t.name ? 'active' : ''}`} onClick={() => void onShowTag(t.name)}><TagIcon color={t.color || '#2e7d46'} />{t.name}</button>
           ))}
-          <button className="nav-item" onClick={() => setShowNewLabel((v) => !v)}>+ New label</button>
+          <button className="nav-item tag-item" onClick={() => setShowNewLabel((v) => !v)}>+ New label</button>
           {showNewLabel && (
             <div className="new-label-form">
               <input placeholder="Name" value={labelName} onChange={(e) => setLabelName(e.target.value)} />

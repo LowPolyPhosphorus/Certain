@@ -123,3 +123,7 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .gear-btn { margin-left: auto; }
 .brand-logo { height: 38px; border-radius: 6px; }
 .nav-icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 8px; }
+.nav-label-head { font-size: 14px; }
+.tag-item { font-size: 12px; }
+.tag-item { display: flex; align-items: center; gap: 8px; }
+.tag-icon { width: 12px; height: 12px; margin-right: 0; flex: none; }
