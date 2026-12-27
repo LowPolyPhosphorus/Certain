@@ -118,3 +118,7 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .workspace { padding: 8px; background: #3f3f3f; }
 .sidebar { border-radius: 10px 0 0 10px; }
 .message-pane { border-radius: 0 10px 10px 0; }
+.search { width: 340px; height: 34px; background: #707070; border: 0; border-radius: 10px; padding-left: 12px;}
+.search { margin-left: 0; padding-right: 12px; transform: translateY(2px); }
+.gear-btn { margin-left: auto; }
+.brand-logo { height: 38px; border-radius: 6px; }
