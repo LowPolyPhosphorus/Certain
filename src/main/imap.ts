@@ -3,7 +3,6 @@ import { simpleParser } from 'mailparser'
 import { getDb } from './db'
 import { getSecret, saveSecret } from './store'
 import { verifySmtp } from './mail'
-import { specialUse } from 'imapflow/lib/special-use.js'
 
 export type AccountInput = {
     name: string

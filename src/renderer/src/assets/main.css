@@ -90,6 +90,9 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .tag-colors { display: flex; gap: 6px; flex-wrap: wrap; }
 .tag-swatch { width: 22px; height: 22px; border-radius: 999px; padding: 0; border: 2px solid transparent; }
 .tag-swatch.active { border-color: #ececec; }
+.gear-btn { padding: 6px 9px; }
+.settings-account { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #666; }
+.settings-name { font-weight: 600; }
 .msg-toolbar { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #5a5a5a; margin-bottom: 12px; }
 .more-wrap { position: relative; margin-left: auto; }
 .more-menu { top: 36px; width: 180px; }

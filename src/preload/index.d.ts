@@ -41,6 +41,11 @@ export type TagRow = {
   applied?: number
 }
 
+export type AppInfo = {
+  version: string
+  userData: string
+}
+
 export type SendInput = {
   accountId: number
   to: string
@@ -51,6 +56,8 @@ export type SendInput = {
 export interface Api {
   listAccounts: () => Promise<AccountRow[]>
   addAccount: (input: AccountInput) => Promise<{ id: number }>
+  removeAccount: (id: nunmber) => Promise<{ ok: true }>
+  appInfo: () => Promise<AppInfo>
   syncAccount: (accountId: number, folderPath?: string) => Promise<{ added: number }>
   listMessages: (accountId?: number, folderPath?: string) => Promise<MessageRow[]>
   searchMessages: (query: string, accountId?: number) => Promise<MessageRow[]>

@@ -39,6 +39,8 @@ function App(): React.JSX.Element {
   const [labelColor, setLabelColor] = useState('#2e7d46')
   const [showMore, setShowMore] = useState(false)
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
+  const [showSettings, setShowSettings] = useState(false)
+  const [appInfo, setAppInfo] = useState<{ version: string; userData: string; } | null>(null)
 
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
@@ -65,6 +67,7 @@ function App(): React.JSX.Element {
 
   useEffect(() => {
     void refresh('all').catch((e) => setStatus(String(e)))
+    void window.api.appInfo().then(setAppInfo).catch(() => {})
   }, [])
 
   async function onAddAccount(e: React.FormEvent): Promise<void> {
@@ -77,6 +80,22 @@ function App(): React.JSX.Element {
       setShowAddAccount(false)
       await refresh()
       setStatus('Account added. Click Sync to fetch mail.')
+    } catch (err) {
+      setStatus(`Error: ${String(err)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onRemoveAccount(id: number): Promise<void> {
+    setBusy(true)
+    try {
+      await window.api.removeAccount(id)
+      if (activeAccountId === id) setActiveAccountId('all')
+      setSendAccountId(accounts.filter((a) => a.id !== id)[0]?.id ?? '')
+      setSelected(null)
+      await refresh('all')
+      setStatus('Account removed.')
     } catch (err) {
       setStatus(`Error: ${String(err)}`)
     } finally {
@@ -144,7 +163,7 @@ function App(): React.JSX.Element {
       setStatus('Draft saved.')
       await refresh()
     } catch (err) {
-      setStatus(`Draft error: ${string(err)}`)
+      setStatus(`Draft error: ${String(err)}`)
     } finally {
       setBusy(false)
     }
@@ -279,6 +298,7 @@ function App(): React.JSX.Element {
       <div className="topbar">
         <div className="brand">CERTAIN</div>
         <input className="search" placeholder="Search..." value={query} onChange={(e) => void onSearch(e.target.value)} />
+        <button className="gear-btn" onClick={() => setShowSettings(true)} title="Settings">⚙</button>
         <div className="profile-wrap">
           <button className="profile-btn" onClick={() => setShowAccounts((v) => !v)} title={activeLabel}>
             {activeLabel.slice(0, 1).toUpperCase()}
@@ -437,6 +457,30 @@ function App(): React.JSX.Element {
             <button type="button" disabled={busy} onClick={onSaveDraft}>Save draft</button>
             <button type="submit" disabled={busy}>Send</button>
           </form>
+        </div>
+      )}
+      {showSettings && (
+        <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3>Settings</h3>
+              <button onClick={() => setShowSettings(false)}>Close</button>
+            </div>
+            <div className="muted">Version {appInfo?.version || ''}</div>
+            <div className="muted">Data folder: {appInfo?.userData || ''}</div>
+            <hr />
+            {accounts.length === 0 && <div className="muted">No accounts yet.</div>}
+            {accounts.map((a) => (
+              <div key={a.id} className="settings-account">
+                <div>
+                  <div className="settings-name">{a.name}</div>
+                  <div className="muted">{a.email}</div>
+                  <div className="muted">{a.imap_host}:{a.imap_port}</div>
+                </div>
+                <button disabled={busy} onClick={() => void onRemoveAccount(a.id)}>Remove</button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
       </div>

@@ -1,5 +1,6 @@
-import { ipcMain } from 'electron'
+import { app, ipcMain } from 'electron'
 import { getDb } from './db'
+import { deleteSecret } from './store'
 import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage } from './imap'
 import { saveDraft, sendMail } from './mail'
 import _default from 'mailparser'
@@ -14,6 +15,16 @@ export function registerIpc(): void {
     ipcMain.handle('accounts:add', async (_e, input) => {
         const id = await addAccount(input)
         return { id }
+    })
+
+    ipcMain.handle('accounts:remove', async (_e, id: number) => {
+        getDb().prepare('DELETE FROM accounts WHERE id = ?').run(id)
+        deleteSecret(`account:${id}:password`)
+        return { ok: true }
+    })
+
+    ipcMain.handle('app:info', async () => {
+        return { version: app.getVersion(), userData: app.getPath('userData') }
     })
 
     ipcMain.handle('mail:sync', async (_default, accountId: number, folderPath?: string) => {

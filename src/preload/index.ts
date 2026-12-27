@@ -4,6 +4,8 @@ import { electronAPI } from '@electron-toolkit/preload'
 const api = {
   listAccounts: () => ipcRenderer.invoke('accounts:list'),
   addAccount: (input: unknown) => ipcRenderer.invoke('accounts:add', input),
+  removeAccount: (id: number) => ipcRenderer.invoke('accounts:remove', id),
+  appInfo: () => ipcRenderer.invoke('app:info'),
   syncAccount: (accountId: number, folderPath?: string) => ipcRenderer.invoke('mail:sync', accountId, folderPath),
   listMessages: (accountId?: number, folderPath?: string) => ipcRenderer.invoke('messages:list', accountId, folderPath),
   searchMessages: (query: string, accountId?: number) => ipcRenderer.invoke('messages:search', query, accountId),
