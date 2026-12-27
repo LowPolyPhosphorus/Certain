@@ -127,3 +127,11 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .tag-item { font-size: 12px; }
 .tag-item { display: flex; align-items: center; gap: 8px; }
 .tag-icon { width: 12px; height: 12px; margin-right: 0; flex: none; }
+.compose-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid #b3fdac; background: transparent; color: #b3fdac; border-radius: 8px; padding: 8px 12px; }
+.compose-div { width: 1px; height: 18px; background: #b3fdac; }
+.compose-chev { width: 14px; height: 14px; flex: none; }
+.msg-toolbar button, .msg-toolbar select { background: transparent; border: 0; padding: 6px 8px; }
+.msg-toolbar { background: #626262; border-radius: 5px; padding: 6px 12px; border-bottom: 0; margin-bottom: 14px; }
+.msg-avatar.big { width: 64px; height: 64px; font-size: 22px; }
+.msg-subject.big { font-size: 19px; font-weight: 700; }
+.msg-date-inline { font-size: 12px; font-weight: 400; color: #bdbdbd; margin-left: 8px; }

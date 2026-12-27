@@ -358,8 +358,7 @@ function App(): React.JSX.Element {
 
       <div className="workspace" style={{ gridTemplateColumns: `180px ${listWidth}px 6px 1fr` }}>
         <aside className="sidebar">
-          <button className="compose-btn" onClick={() => setShowCompose(true)}>Compose</button>
-          <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}><img className="nav-icon" src={folder === 'INBOX' ? inboxIconGreen : inboxIcon} alt="" />Inbox</button>
+          <button className="compose-btn" onClick={() => setShowCompose(true)}><img className="nav-icon" src={draftsIconGreen} alt="" /><span>Compose</span><span className="compose-div" /><svg className="compose-chev" viewBox="0 0 24 24" fill="none" stroke="#B3FDAC" strokeWidth="2.5"><path d="m6 9 6 6 6-6" /></svg></button>          <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}><img className="nav-icon" src={folder === 'INBOX' ? inboxIconGreen : inboxIcon} alt="" />Inbox</button>
           <button className={`nav-item ${folder === 'Drafts' ? 'active' : ''}`} onClick={() => { setFolder('Drafts'); void refresh(activeAccountId, 'Drafts') }}><img className="nav-icon" src={folder === 'Drafts' ? draftsIconGreen : draftsIcon} alt="" />Drafts</button>
           <button className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}><img className="nav-icon" src={folder === 'Sent' ? sentIconGreen : sentIcon} alt="" />Sent</button>
           <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}><img className="nav-icon" src={folder === 'Trash' ? trashIconGreen : trashIcon} alt="" />Trash</button>
@@ -414,21 +413,6 @@ function App(): React.JSX.Element {
           {!selected && <div className="muted pad">Select a message.</div>}
           {selected && (
             <div className="message-view">
-              <div className="msg-head">
-                <div className="msg-avatar big">{(selected.from_name || selected.from_address || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
-                <div className="msg-head-main">
-              <div className="msg-subject big">{selected.subject}</div>
-              <div className="muted">From: {selected.from_name} &lt;{selected.from_address}&gt;</div>
-              <div className="muted">Date: {selected.date ? new Date(selected.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</div>
-              {messageTags.length > 0 && (
-                <div className="tag-chips">{messageTags.map((t) => <button key={t.id} type="button" className="tag-chip" style={{ borderColor: t.color || '#2e7d46' }} onClick={() => void onRemoveTag(t.name)}>{t.name} x</button>)}</div>
-              )}
-              </div>
-              <div className="msg-head-actions">
-                <button onClick={onReply}>Reply</button>
-                <button onClick={onForward}>Fwd</button>
-              </div>
-            </div>
               <div className="msg-toolbar">
                 <button onClick={onArchive} disabled={busy}>Archive</button>
                 <button onClick={onDelete} disabled={busy}>Delete</button>
@@ -446,6 +430,20 @@ function App(): React.JSX.Element {
                   )}
                 </div>
               </div>
+              <div className="msg-head">
+                <div className="msg-avatar big">{(selected.from_name || selected.from_address || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
+                <div className="msg-head-main">
+              <div className="msg-subject big">{selected.subject} <span className="msg-date-inline">{selected.date ? new Date(selected.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}</span></div>
+              <div className="muted">From: {selected.from_name} &lt;{selected.from_address}&gt;</div>
+              {messageTags.length > 0 && (
+                <div className="tag-chips">{messageTags.map((t) => <button key={t.id} type="button" className="tag-chip" style={{ borderColor: t.color || '#2e7d46' }} onClick={() => void onRemoveTag(t.name)}>{t.name} x</button>)}</div>
+              )}
+              </div>
+              <div className="msg-head-actions">
+                <button onClick={onReply}>Reply</button>
+                <button onClick={onForward}>Fwd</button>
+              </div>
+            </div>
               <hr />
               {selected.body_html ? (
                 <iframe className="msg-body" sandbox="" title="message" srcDoc={selected.body_html} />
