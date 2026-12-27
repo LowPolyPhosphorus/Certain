@@ -112,3 +112,6 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .list-divider:hover { background: #777; }
 .msg-row { width: calc(100% - 16px); }
 .msg-snippet { max-width: 100%; }
+.compose-popup { height: 70vh; width: 60vh; display: flex; flex-direction: column; }
+.compose-form { flex: 1; min-height: 0; }
+.compose-form textarea { flex: 1; min-height: 0; }
