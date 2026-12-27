@@ -15,7 +15,7 @@ body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: 
 .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 180px 360px 1fr; }
 .sidebar { border-right: 1px solid #ddd; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; background: #fbfbf9; }
 .nav-item { text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 6px; }
-.nav-item.active { background: #eaeae7; font-weight: 600; }
+.nav-item.active { background: rgba(170,170,170,.2); color: #b5ffae; font-weight: 600; }
 .nav-spacer { flex: 1; }
 .sidebar-status { font-size: 11px; color: #666; padding: 8px; white-space: pre-wrap; }
 .list-pane { border-right: 1px solid #ddd; overflow: auto; min-width: 0; }
@@ -122,3 +122,4 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .search { margin-left: 0; padding-right: 12px; transform: translateY(2px); }
 .gear-btn { margin-left: auto; }
 .brand-logo { height: 38px; border-radius: 6px; }
+.nav-icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 8px; }

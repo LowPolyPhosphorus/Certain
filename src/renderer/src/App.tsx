@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { AccountRow, MessageRow, TagRow } from '../../preload/index.d'
 import logoUrl from './assets/logo.svg'
+import inboxIcon from './assets/icons/inbox-icon.png'
+import inboxIconGreen from './assets/icons/inbox-icon-green.png'
+import draftsIcon from './assets/icons/drafts-icon.png'
+import draftsIconGreen from './assets/icons/drafts-icon-green.png'
+import sentIcon from './assets/icons/sent-icon.png'
+import sentIconGreen from './assets/icons/sent-icon-green.png'
+import trashIcon from './assets/icons/trash-icon.png'
+import trashIconGreen from './assets/icons/trash-icon-green.png'
+import archiveIcon from './assets/icons/archive-icon.png'
+import archiveIconGreen from './assets/icons/archive-icon-green.png'
+import labelsIcon from './assets/icons/labels-icon.png'
+import spamIcon from './assets/icons/spam-icon.png'
+import spamIconGreen from './assets/icons/spam-icon-green.png'
 
 type View = 'primary' | 'all'
 
@@ -339,13 +352,13 @@ function App(): React.JSX.Element {
       <div className="workspace" style={{ gridTemplateColumns: `180px ${listWidth}px 6px 1fr` }}>
         <aside className="sidebar">
           <button className="compose-btn" onClick={() => setShowCompose(true)}>Compose</button>
-          <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}>Inbox</button>
-          <button className={`nav-item ${folder === 'Drafts' ? 'active' : ''}`} onClick={() => { setFolder('Drafts'); void refresh(activeAccountId, 'Drafts') }}>Drafts</button>
-          <button className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}>Sent</button>
-          <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}>Trash</button>
-          <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}>Archive</button>
-          <button className={`nav-item ${folder === 'Spam' ? 'active' : ''}`} onClick={() => { setFolder('Spam'); void refresh(activeAccountId, 'Spam') }}>Spam</button>
-          <div className="nav-label-head">Labels</div>
+          <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}><img className="nav-icon" src={folder === 'INBOX' ? inboxIconGreen : inboxIcon} alt="" />Inbox</button>
+          <button className={`nav-item ${folder === 'Drafts' ? 'active' : ''}`} onClick={() => { setFolder('Drafts'); void refresh(activeAccountId, 'Drafts') }}><img className="nav-icon" src={folder === 'Drafts' ? draftsIconGreen : draftsIcon} alt="" />Drafts</button>
+          <button className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}><img className="nav-icon" src={folder === 'Sent' ? sentIconGreen : sentIcon} alt="" />Sent</button>
+          <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}><img className="nav-icon" src={folder === 'Trash' ? trashIconGreen : trashIcon} alt="" />Trash</button>
+          <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}><img className="nav-icon" src={folder === 'Archive' ? archiveIconGreen : archiveIcon} alt="" />Archive</button>
+          <button className={`nav-item ${folder === 'Spam' ? 'active' : ''}`} onClick={() => { setFolder('Spam'); void refresh(activeAccountId, 'Spam') }}><img className="nav-icon" src={folder === 'Spam' ? spamIconGreen : spamIcon} alt="" />Spam</button>
+          <div className="nav-label-head"><img className="nav-icon" src={labelsIcon} alt="" />Labels</div>
           {labels.map((t) => (
             <button key={t.id} className={`nav-item ${activeTag === t.name ? 'active' : ''}`} onClick={() => void onShowTag(t.name)}><span className="tag-dot" style={{ background: t.color || '#2e7d46' }} />{t.name}</button>
           ))}
