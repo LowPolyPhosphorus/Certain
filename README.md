@@ -31,6 +31,10 @@ Everything sits in one SQLite db in `%APPDATA%\Certain`.
 Passwords are encrypted with Windows credential protection.
 Message HTML loads in a locked-down frame, so scripts hiding inside email cannot run.
 
+## Why
+
+I have emails on 3 different providers including Google, Proton, and Tuta and find it annoying that I have to swap between them all just to login to one platform or another, although Proton has a paid plan just to get IMAP, there are ways around Tuta not having any IMAP connection I plan to integrate in the future. 
+
 ## Built with
 
 Electron, React, TS, SQLite, IMAPFlow, and Nodemailer.
