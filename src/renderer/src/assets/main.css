@@ -135,3 +135,8 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .msg-avatar.big { width: 64px; height: 64px; font-size: 22px; }
 .msg-subject.big { font-size: 19px; font-weight: 700; }
 .msg-date-inline { font-size: 12px; font-weight: 400; color: #bdbdbd; margin-left: 8px; }
+* { scrollbar-width: thin; scrollbar-color: #777 #3d3d3d; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #3d3d3d; }
+::-webkit-scrollbar-thumb { background: #777; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #999 }
