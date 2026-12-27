@@ -115,3 +115,6 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 .compose-popup { height: 70vh; width: 60vh; display: flex; flex-direction: column; }
 .compose-form { flex: 1; min-height: 0; }
 .compose-form textarea { flex: 1; min-height: 0; }
+.workspace { padding: 8px; background: #3f3f3f; }
+.sidebar { border-radius: 10px 0 0 10px; }
+.message-pane { border-radius: 0 10px 10px 0; }
