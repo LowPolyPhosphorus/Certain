@@ -1,34 +1,40 @@
-# certain
+# Certain
 
-An Electron application with React and TypeScript
+A desktop email app that keeps your mail on your machine and talks straight to your mail server. No tracking, cloud sync or accounts.
 
-## Recommended IDE Setup
+## Features
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+- Connect any IMAP account (Gmail app passwords supported)
+- Inbox, Sent, Spam, and Drafts folders, plus local Archive and Trash views
+- Read, search, label, archive, and delete mail
+- Write and send mail, save drafts, reply and forward
+- Several accounts in one window, switch from the profile menu
 
-## Project Setup
+## Run it
 
-### Install
-
-```bash
-$ npm install
+```powershell
+npm install
+npm run dev
 ```
 
-### Development
+## Build it
 
-```bash
-$ npm run dev
+```powershell
+npm run build:win
 ```
 
-### Build
+Installers land in `dist/`, or you can install from the releases page
 
-```bash
-# For windows
-$ npm run build:win
+## Where your data is stored
 
-# For macOS
-$ npm run build:mac
+Everything sits in one SQLite db in `%APPDATA%\Certain`.
+Passwords are encrypted with Windows credential protection.
+Message HTML loads in a locked-down frame, so scripts hiding inside email cannot run.
 
-# For Linux
-$ npm run build:linux
-```
+## Built with
+
+Electron, React, TS, SQLite, IMAPFlow, and Nodemailer.
+
+## Status
+
+Work in progress, sadly only windows support as of now and has rough edges.
