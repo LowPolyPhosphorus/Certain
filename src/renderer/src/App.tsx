@@ -63,6 +63,10 @@ function App(): React.JSX.Element {
   const [listWidth, setListWidth] = useState(360)
   const [showSettings, setShowSettings] = useState(false)
   const [appInfo, setAppInfo] = useState<{ version: string; userData: string; } | null>(null)
+  const [editMode, setEditMode] = useState(false)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [sidebarOrder, setSidebarOrder] = useState<string[]>(['compose', 'inbox', 'drafts', 'sent', 'trash', 'archive', 'spam', 'primary', 'allmail'])
+  const [topbarOrder, setTopbarOrder] = useState<string[]>(['search', 'gear', 'profile'])
 
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
@@ -87,9 +91,63 @@ function App(): React.JSX.Element {
     setMessages(m)
   }
 
+  function onDragStartItem(kind: string, id: string): void {
+    setDragId(`${kind}:${id}`)
+  }
+
+
+  function onDropItem(kind: string, targetId: string): void {
+    if (!dragId) return
+    const [k, id] = dragId.split(':')
+    if (k !== kind || id === targetId) return
+    if (kind === 'side') {
+      const next = sidebarOrder.filter((x) => x !== id)
+      next.splice(next.indexOf(targetId), 0, id)
+      setSidebarOrder(next)
+      void window.api.saveLayout({ sidebarOrder: next, topbarOrder })
+    } else {
+      const next = topbarOrder.filter((x) => x !== id)
+      next.splice(next.indexOf(targetId), 0, id)
+      setTopbarOrder(next)
+      void window.api.saveLayout({ sidebarOrder, topbarOrder: next })
+    }
+  }
+
+  function renderSideItem(id: string): React.JSX.Element {
+    const dragProps = {
+      draggable: editMode,
+      onDragStart: () => onDragStartItem('side', id),
+      onDragOver: (e: React.DragEvent) => e.preventDefault(),
+      onDrop: () => onDropItem('side', id)
+    }
+    switch (id) {
+      case 'compose':
+        return <button key={id} {...dragProps} className="compose-btn" onClick={() => setShowCompose(true)}><img className="nav-icon" src={draftsIconGreen} alt="" /><span>Compose</span><span className="compose-div" /><svg className="compose-chev" viewBox="0 0 24 24" fill="none" stroke="#B3FDAC" strokeWidth="2.5"><path d="m6 9 6 6 6-6" /></svg></button>
+      case 'inbox':
+        return <button key={id} {...dragProps} className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX') }}><img className="nav-icon" src={folder === 'INBOX' ? inboxIconGreen : inboxIcon} alt="" />Inbox</button>
+      case 'drafts':
+        return <button key={id} {...dragProps} className={`nav-item ${folder === 'Drafts' ? 'active' : ''}`} onClick={() => { setFolder('Drafts'); void refresh(activeAccountId, 'Drafts') }}><img className="nav-icon" src={folder === 'Drafts' ? draftsIconGreen : draftsIcon} alt="" />Drafts</button>
+      case 'sent':
+        return <button key={id} {...dragProps} className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}><img className="nav-icon" src={folder === 'Sent' ? sentIconGreen : sentIcon} alt="" />Sent</button>
+      case 'trash':
+        return <button key={id} {...dragProps} className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => { setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}><img className="nav-icon" src={folder === 'Trash' ? trashIconGreen : trashIcon} alt="" />Trash</button>
+      case 'archive':
+        return <button key={id} {...dragProps} className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}><img className="nav-icon" src={folder === 'Archive' ? archiveIconGreen : archiveIcon} alt="" />Archive</button>
+      case 'spam':
+        return <button key={id} {...dragProps} className={`nav-item ${folder === 'Spam' ? 'active' : ''}`} onClick={() => { setFolder('Spam'); void refresh(activeAccountId, 'Spam') }}><img className="nav-icon" src={folder === 'Spam' ? spamIconGreen : spamIcon} alt="" />Spam</button>
+      case 'primary':
+        return <button key={id} {...dragProps} className={`nav-item ${view === 'primary' ? 'active' : ''}`} onClick={() => setView('primary')}>Primary</button>
+      case 'allmail':
+        return <button key={id} {...dragProps} className={`nav-item ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}>All Mail</button>
+      default:
+        return <div key={id} />
+    }
+  }
+
   useEffect(() => {
     void refresh('all').catch((e) => setStatus(String(e)))
     void window.api.appInfo().then(setAppInfo).catch(() => {})
+    void window.api.getLayout().then((l) => { const layout = l as { sidebarOrder?: string[]; topbarOrder?: string[] } | null; if (Array.isArray(layout?.sidebarOrder)) setSidebarOrder(layout.sidebarOrder); if (Array.isArray(layout?.topbarOrder)) setTopbarOrder(layout.topbarOrder) }).catch(() => {})
   }, [])
 
   async function onAddAccount(e: React.FormEvent): Promise<void> {
@@ -334,9 +392,9 @@ function App(): React.JSX.Element {
     <div className="app">
       <div className="topbar">
         <img className="brand-logo" src={logoUrl} alt="Certain logo" />
-        <input className="search" placeholder="Search..." value={query} onChange={(e) => void onSearch(e.target.value)} />
-        <button className="gear-btn" onClick={() => setShowSettings(true)} title="Settings">⚙</button>
-        <div className="profile-wrap">
+        <input className="search top-drag" style={{ order: topbarOrder.indexOf('search') }} draggable={editMode} onDragStart={() => onDragStartItem('top', 'search')} onDragOver={(e) => e.preventDefault()} onDrop={() => onDropItem('top', 'search')} placeholder="Search..." value={query} onChange={(e) => void onSearch(e.target.value)} />
+        <button className="gear-btn top-drag" style={{ order: topbarOrder.indexOf('gear') }} draggable={editMode} onDragStart={() => onDragStartItem('top', 'gear')} onDragOver={(e) => e.preventDefault()} onDrop={() => onDropItem('top', 'gear')} onClick={() => setShowSettings(true)} title="Settings">⚙</button>
+        <div className="profile-wrap top-drag" style={{ order: topbarOrder.indexOf('profile') }} draggable={editMode} onDragStart={() => onDragStartItem('top', 'profile')} onDragOver={(e) => e.preventDefault()} onDrop={() => onDropItem('top', 'profile')}>
           <button className="profile-btn" onClick={() => setShowAccounts((v) => !v)} title={activeLabel}>
             {activeLabel.slice(0, 1).toUpperCase()}
           </button>
@@ -357,14 +415,9 @@ function App(): React.JSX.Element {
       </div>
 
       <div className="workspace" style={{ gridTemplateColumns: `40px 180px ${listWidth}px 6px 1fr` }}>
-        <div className="rail" />
+        <div className="rail"><button className={editMode ? 'rail-btn-active' : 'rail-btn'} onClick={() => setEditMode((v) => !v)} title="Edit layout">✎</button></div>
         <aside className="sidebar">
-          <button className="compose-btn" onClick={() => setShowCompose(true)}><img className="nav-icon" src={draftsIconGreen} alt="" /><span>Compose</span><span className="compose-div" /><svg className="compose-chev" viewBox="0 0 24 24" fill="none" stroke="#B3FDAC" strokeWidth="2.5"><path d="m6 9 6 6 6-6" /></svg></button>          <button className={`nav-item ${folder === 'INBOX' ? 'active' : ''}`} onClick={() => { setFolder('INBOX'); void refresh(activeAccountId, 'INBOX')  }}><img className="nav-icon" src={folder === 'INBOX' ? inboxIconGreen : inboxIcon} alt="" />Inbox</button>
-          <button className={`nav-item ${folder === 'Drafts' ? 'active' : ''}`} onClick={() => { setFolder('Drafts'); void refresh(activeAccountId, 'Drafts') }}><img className="nav-icon" src={folder === 'Drafts' ? draftsIconGreen : draftsIcon} alt="" />Drafts</button>
-          <button className={`nav-item ${folder === 'Sent' ? 'active' : ''}`} onClick={() => { setFolder('Sent'); void refresh(activeAccountId, 'Sent') }}><img className="nav-icon" src={folder === 'Sent' ? sentIconGreen : sentIcon} alt="" />Sent</button>
-          <button className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => {setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}><img className="nav-icon" src={folder === 'Trash' ? trashIconGreen : trashIcon} alt="" />Trash</button>
-          <button className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}><img className="nav-icon" src={folder === 'Archive' ? archiveIconGreen : archiveIcon} alt="" />Archive</button>
-          <button className={`nav-item ${folder === 'Spam' ? 'active' : ''}`} onClick={() => { setFolder('Spam'); void refresh(activeAccountId, 'Spam') }}><img className="nav-icon" src={folder === 'Spam' ? spamIconGreen : spamIcon} alt="" />Spam</button>
+          {sidebarOrder.map((id) => renderSideItem(id))}
           <div className="nav-label-head">Labels</div>
           {labels.map((t) => (
             <button key={t.id} className={`nav-item tag-item ${activeTag === t.name ? 'active' : ''}`} onClick={() => void onShowTag(t.name)}><TagIcon color={t.color || '#2e7d46'} />{t.name}</button>
@@ -382,8 +435,6 @@ function App(): React.JSX.Element {
               <button className="nav-item" onClick={onCreateLabel}>Create Label</button>
             </div>
           )}
-          <button className={`nav-item ${view === 'primary' ? 'active' : ''}`} onClick={() => setView('primary')}>Primary</button>
-          <button className={`nav-item ${view === 'all' ? 'active' : ''}`} onClick={() => setView('all')}>All Mail</button>
           <div className="nav-spacer" />
           <button className="nav-item" onClick={() => setShowAccounts((v) => !v)}>Accounts</button>
           <div className="sidebar-status">{status}</div>

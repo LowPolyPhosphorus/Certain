@@ -142,3 +142,7 @@ body { font-family: Inter, -apple-system, "SF Pro Text", "Segoe UI", system-ui, 
 ::-webkit-scrollbar-thumb:hover { background: #999 }
 .rail { background: #323232; border-radius: 10px 0 0 10px; }
 .sidebar { border-radius: 0; }
+.rail { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 12px; }
+.rail-btn { background: transparent; border: 0; color: #bdbdbd; font-size: 16px; padding: 6px; }
+.rail-btn.active { color: #b5ffae; }
+.nav-item[draggable="true"], .top-drag[draggable="true"] { cursor: grab; outline: 1px dashed #8be08b; }
