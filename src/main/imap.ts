@@ -250,6 +250,12 @@ export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
         )
         .get(messageId) as { id: number; uid: number; account_id: number; folder_path: string } | undefined
     if (!row) throw new Error('Message not found')
+    if (row.folder_path === 'Archive' || row.folder_path === 'Trash') {
+        getDb().prepare(`INSERT INTO folders (account_id, path, name) VALUES (?, 'Archive', 'Archive') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
+        const f = getDb().prepare('SELECT id FROM folders WHERE account_id = ? AND path = ?').get(row.account_id, 'Archive') as { id: number }
+        getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(f.id, messageId)
+        return { ok: true }
+    }
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${row.account_id}:password`)
@@ -290,6 +296,12 @@ export async function deleteMessage(messageId: number): Promise<{ ok: true }> {
         )
         .get(messageId) as { id: number; uid: number; account_id: number; folder_path: string } | undefined
     if (!row) throw new Error('Message not found')
+    if (row.folder_path === 'Archive' || row.folder_path === 'Trash') {
+        getDb().prepare(`INSERT INTO folders (account_id, path, name) VALUES (?, 'Trash', 'Trash') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
+        const f = getDb().prepare('SELECT id FROM folders WHERE account_id = ? AND path = ?').get(row.account_id, 'Trash') as { id: number }
+        getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(f.id, messageId)
+        return { ok: true }
+    }
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${row.account_id}:password`)
