@@ -20,6 +20,7 @@ const api = {
   saveDraft: (input: unknown) => ipcRenderer.invoke('mail:saveDraft', input),
   setMessageSeen: (id: number, seen: boolean) => ipcRenderer.invoke('messages:setSeen', id, seen),
   archiveMessage: (id: number) => ipcRenderer.invoke('messages:archive', id),
+  snoozeMessage: (id: number, until: string) => ipcRenderer.invoke('messages:snooze', id, until),
   deleteMessage: (id: number) => ipcRenderer.invoke('messages:delete', id)
 }
 

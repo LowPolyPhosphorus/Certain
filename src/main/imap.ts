@@ -79,12 +79,19 @@ export async function addAccount(input: AccountInput): Promise<number> {
     return accountId
 }
 
+function unsnoozeDue(accountId: number): void {
+    const inbox = getDb().prepare('SELECT id FROM folders WHERE account_id = ? AND path = ?').get(accountId, 'INBOX') as { id: number } | undefined
+    if (!inbox) return
+    getDb().prepare(`UPDATE messages SET folder_id = ?, snoozed_until = NULL WHERE account_id = ? AND snoozed_until IS NOT NULL AND snoozed_until <= datetime('now')`).run(inbox.id, accountId)
+}
+
 export async function syncAccount(accountId: number, folderPath: string = 'INBOX'): Promise<{ added: number }> {
     const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as any
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${accountId}:password`)
     if(!password) throw new Error('No password stored for account')
-    
+    unsnoozeDue(accountId)
+
     const secure = requireTls(account.imap_host, account.imap_port)
     const client = new ImapFlow({
         host: account.imap_host,
@@ -128,8 +135,8 @@ export async function syncAccount(accountId: number, folderPath: string = 'INBOX
             const existing = new Set(
                 (
                     getDb()
-                        .prepare('SELECT uid FROM messages WHERE account_id = ? AND folder_id = ? AND uidvalidity = ?')
-                        .all(accountId, folder.id, uidValidity) as { uid: number }[]
+                        .prepare('SELECT uid FROM messages WHERE account_id = ? AND uidvalidity = ?')
+                        .all(accountId, uidValidity) as { uid: number }[]
                 ).map((r) => r.uid)
             )
             const toFetch = uids.filter((u) => !existing.has(u))
@@ -284,6 +291,45 @@ export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
     getDb().prepare(`INSERT INTO folders (account_id, path, name) VALUES (?, 'Archive', 'Archive') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
     const archiveFolder = getDb().prepare('SELECT id FROM folders WHERE account_Id = ? AND path = ?').get(row.account_id, 'Archive') as { id: number }
     getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(archiveFolder.id, messageId)
+    return { ok: true }
+}
+
+export async function snoozeMessage(messageId: number, until: string): Promise<{ ok: true }> {
+    const row = getDb()
+        .prepare(
+            `SELECT m.id, m.uid, m.account_id, f.path as folder_path
+            FROM messages m JOIN folders f ON f.id = m.folder_id
+            WHERE m.id = ?`
+        )
+        .get(messageId) as { id: number; uid: number; account_id: number; folder_path: string } | undefined
+    if (!row) throw new Error('Message not found')
+    if (row.folder_path === 'INBOX') {
+        const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
+        if (!account) throw new Error('Account not found')
+        const password = getSecret(`account:${row.account_id}:password`)
+        if (!password) throw new Error('No password stored for account')
+        const client = new ImapFlow({
+            host: account.imap_host,
+            port: account.imap_port,
+            secure: requireTls(account.imap_host, account.imap_port),
+            auth: { user: account.username, pass: password },
+            logger: false
+        })
+        await client.connect()
+        try {
+            const lock = await client.getMailboxLock(await serverFolderPath(client, row.folder_path))
+            try {
+                await client.messageFlagsRemove({ uid: String(row.uid) }, ['\\Inbox'], { uid: true })
+            } finally {
+                lock.release()
+            }
+        } finally {
+            await client.logout().catch(() => {})
+        }
+    }
+    getDb().prepare(`INSERT INTO folders (account_id, path, name) VALUES (?, 'Snoozed', 'Snoozed') ON CONFLICT(account_id, path) DO NOTHING`).run(row.account_id)
+    const f = getDb().prepare('SELECT id FROM folders WHERE account_id = ? AND path = ?').get(row.account_id, 'Snoozed') as { id: number }
+    getDb().prepare('UPDATE messages SET folder_id = ?, snoozed_until = ? WHERE id = ?').run(f.id, until, messageId)
     return { ok: true }
 }
 

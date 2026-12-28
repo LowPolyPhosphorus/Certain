@@ -1,7 +1,7 @@
 import { app, ipcMain } from 'electron'
 import { getDb } from './db'
 import { deleteSecret } from './store'
-import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage } from './imap'
+import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage, snoozeMessage } from './imap'
 import { saveDraft, sendMail } from './mail'
 import _default from 'mailparser'
 
@@ -119,6 +119,10 @@ export function registerIpc(): void {
 
     ipcMain.handle('messages:archive', async (_default, id: number) => {
         return await archiveMessage(id)
+    })
+
+    ipcMain.handle('messages:snooze', async (_default, id: number, until: string) => {
+        return await snoozeMessage(id, until)
     })
 
     ipcMain.handle('messages:delete', async (_default, id: number) => {

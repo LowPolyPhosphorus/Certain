@@ -65,7 +65,7 @@ function App(): React.JSX.Element {
   const [appInfo, setAppInfo] = useState<{ version: string; userData: string; } | null>(null)
   const [editMode, setEditMode] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
-  const [sidebarOrder, setSidebarOrder] = useState<string[]>(['compose', 'inbox', 'drafts', 'sent', 'trash', 'archive', 'spam', 'primary', 'allmail'])
+  const [sidebarOrder, setSidebarOrder] = useState<string[]>(['compose', 'inbox', 'drafts', 'sent', 'trash', 'archive', 'snoozed', 'spam', 'primary', 'allmail'])
   const [topbarOrder, setTopbarOrder] = useState<string[]>(['search', 'gear', 'profile'])
 
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
@@ -133,6 +133,8 @@ function App(): React.JSX.Element {
         return <button key={id} {...dragProps} className={`nav-item ${folder === 'Trash' ? 'active' : ''}`} onClick={() => { setFolder('Trash'); void refresh(activeAccountId, 'Trash') }}><img className="nav-icon" src={folder === 'Trash' ? trashIconGreen : trashIcon} alt="" />Trash</button>
       case 'archive':
         return <button key={id} {...dragProps} className={`nav-item ${folder === 'Archive' ? 'active' : ''}`} onClick={() => { setFolder('Archive'); void refresh(activeAccountId, 'Archive') }}><img className="nav-icon" src={folder === 'Archive' ? archiveIconGreen : archiveIcon} alt="" />Archive</button>
+      case 'snoozed':
+        return <button key={id} {...dragProps} className={`nav-item ${folder === 'Snoozed' ? 'active' : ''}`} onClick={() => { setFolder('Snoozed'); void refresh(activeAccountId, 'Snoozed') }}>Snoozed</button>
       case 'spam':
         return <button key={id} {...dragProps} className={`nav-item ${folder === 'Spam' ? 'active' : ''}`} onClick={() => { setFolder('Spam'); void refresh(activeAccountId, 'Spam') }}><img className="nav-icon" src={folder === 'Spam' ? spamIconGreen : spamIcon} alt="" />Spam</button>
       case 'primary':
@@ -148,6 +150,7 @@ function App(): React.JSX.Element {
     void refresh('all').catch((e) => setStatus(String(e)))
     void window.api.appInfo().then(setAppInfo).catch(() => {})
     void window.api.getLayout().then((l) => { const layout = l as { sidebarOrder?: string[]; topbarOrder?: string[] } | null; if (Array.isArray(layout?.sidebarOrder)) setSidebarOrder(layout.sidebarOrder); if (Array.isArray(layout?.topbarOrder)) setTopbarOrder(layout.topbarOrder) }).catch(() => {})
+    setSidebarOrder((prev) => prev.includes('snoozed') ? prev : [...prev.slice(0, prev.indexOf('archive') + 1), 'snoozed', ...prev.slice(prev.indexOf('archive') + 1)])
   }, [])
 
   async function onAddAccount(e: React.FormEvent): Promise<void> {
@@ -311,6 +314,19 @@ function App(): React.JSX.Element {
     })
   }
 
+  async function onSnooze(when: string): Promise<void> {
+    if (!selected) return
+    const until = new Date()
+    if (when === 'today') until.setHours(20, 0, 0, 0)
+    else if (when === 'tomorrow') { until.setDate(until.getDate() + 1); until.setHours(8, 0, 0, 0) }
+    else { until.setDate(until.getDate() + 7); until.setHours(8, 0, 0, 0) }
+    const id = selected.id
+    setSelected(null)
+    setMessages((prev) => prev.filter((m) => m.id !== id))
+    const untilText = until.toISOString().slice(0, 19).replace('T', ' ')
+    window.api.snoozeMessage(id, untilText).then(() => setStatus('Snoozed.')).catch((err) => { setStatus(`Error: ${String(err)}`); void refresh() })
+  }
+
   async function onDelete(): Promise<void> {
     if (!selected) return
     const id = selected.id
@@ -468,7 +484,12 @@ function App(): React.JSX.Element {
               <div className="msg-toolbar">
                 <button onClick={onArchive} disabled={busy}>Archive</button>
                 <button onClick={onDelete} disabled={busy}>Delete</button>
-                <button disabled>Snooze</button>
+                <select value="" onChange={(e) => { if (e.target.value) void onSnooze(e.target.value) }}>
+                  <option value="" disabled>Snooze</option>
+                  <option value="today">Later today</option>
+                  <option value="tomorrow">Tomorrow</option>
+                  <option value="week">Next week</option>
+                </select>
                 <select value="" onChange={(e) => { if (e.target.value) void onAssignTag(e.target.value) }}>
                   <option value="" disabled>Label</option>
                   {labels.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}

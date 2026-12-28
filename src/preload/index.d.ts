@@ -72,6 +72,7 @@ export interface Api {
   saveDraft: (input: SendInput) => Promise<{ ok: true }>
   setMessageSeen: (id: number, seen: boolean) => Promise<{ ok: true }>
   archiveMessage: (id: number) => Promise<{ ok: true }>
+  snoozeMessage: (id: number, until: string) => Promise<{ ok: true }>
   deleteMessage: (id: number) => Promise<{ ok: true }>
 }
 
