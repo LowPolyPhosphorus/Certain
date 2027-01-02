@@ -231,6 +231,131 @@ export async function syncAccount(accountId: number, folderPath: string = 'INBOX
     return { added }
 }
 
+export async function refreshAccount(accountId: number, folderPath: string, sinceIso: string): Promise<{ added: number; syncedAt: string }> {
+    const syncedAt = new Date().toISOString()
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as AccountRow | undefined
+    if (!account) throw new Error('Account not found')
+    const password = getSecret(`account:${accountId}:password`)
+    if (!password) throw new Error('No password stored for account')
+    unsnoozeDue(accountId)
+
+    const secure = requireTls(account.imap_host, account.imap_port)
+    const client = new ImapFlow({
+        host: account.imap_host,
+        port: account.imap_port,
+        secure,
+        auth: { user: account.username, pass: password },
+        logger: false
+    })
+    await client.connect()
+    let added = 0
+    try {
+        const serverPath = await serverFolderPath(client, folderPath)
+        const lock = await client.getMailboxLock(serverPath)
+        try {
+            const mailbox = client.mailbox
+            if (!mailbox) throw new Error('INBOX not available')
+            const uidValidity = Number(mailbox.uidValidity ?? 0)
+            getDb()
+                .prepare(
+                    `INSERT INTO folders (account_id, path, name, uidvalidity, uidnext)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(account_id, path) DO UPDATE SET uidvalidity=excluded.uidvalidity, uidnext=excluded.uidnext`
+                )
+                .run(accountId, folderPath, folderPath, uidValidity, Number(mailbox.uidNext ?? 0))
+            const folder = getDb()
+                .prepare('SELECT id, uidvalidity FROM folders WHERE account_id = ? AND path = ?')
+                .get(accountId, folderPath) as { id: number; uidvalidity: number }
+            if (folder.uidvalidity !== uidValidity) {
+                getDb().prepare('DELETE FROM messages WHERE folder_id = ?').run(folder.id)
+                getDb().prepare('UPDATE folders SET uidvalidity = ? WHERE id = ?').run(uidValidity, folder.id)
+            }
+            const since = sinceIso ? (() => { const d = new Date(new Date(sinceIso).getTime() - 5 * 60 * 1000); d.setHours(0, 0, 0, 0); return d})() : new Date(0)
+            const found = (await client.search({ since }, { uid: true })) as number[] | undefined
+            const uids = ((found as number[]) || []).slice(-50).reverse()
+            if (uids.length > 0) {
+                const existing = new Set(
+                    (
+                        getDb()
+                            .prepare('SELECT uid FROM messages WHERE account_id = ? AND uidvalidity = ?')
+                            .all(accountId, uidValidity) as { uid: number }[]
+                    ).map((r) => r.uid)
+                )
+                const toFetch = uids.filter((u) => !existing.has(u))
+                if (toFetch.length > 0) {
+                    const insertMsg = getDb().prepare(`
+                        INSERT OR IGNORE INTO messages
+                            (account_id, folder_id, uid, uidvalidity, message_id, subject, from_name, from_address, to_address, date, snippet, body_text, body_html, flags, seen)
+                            
+                        
+                        VALUES
+                            (@account_id, @folder_id, @uid, @uidvalidity, @message_id, @subject, @from_name, @from_address, @to_address, @date, @snippet, @body_text, @body_html, @flags, @seen)    
+                    `)
+                    const insertAtt = getDb().prepare(`
+                        INSERT INTO attachments (message_id, filename, content_type, size, content_id)
+                        
+                        VALUES (@message_id, @filename, @content_type, @size, @content_id)
+                        
+                    `)
+                    for await (const msg of client.fetch(
+                        toFetch,
+                        { uid: true, flags: true, envelope: true, source: true },
+                        { uid: true }
+                    )) {
+                        if (!msg.source) continue
+                        const parsed = await simpleParser(msg.source)
+                        const flags = Array.from(msg.flags || [])
+                        const seen = flags.includes('\\Seen') ? 1 : 0
+                        const from = parsed.from?.value?.[0]
+                        const bodyText = parsed.text || ''
+                        const snippet = bodyText.replace(/\s+/g, ' ').trim().slice(0, 200)
+                        const res = insertMsg.run({
+                            account_id: accountId,
+                            folder_id: folder.id,
+                            uid: msg.uid,
+                            uidvalidity: uidValidity,
+                            message_id: parsed.messageId || null,
+                            subject: parsed.subject || '(no subject)',
+                            from_name: from?.name || from?.address || '',
+                            from_address: from?.address || '',
+                            to_address: msg.envelope?.to?.map((v) => v.address).join(', ') || null,
+                            date: parsed.date ? parsed.date.toISOString() : null,
+                            snippet,
+                            body_text: bodyText,
+                            body_html: typeof parsed.html === 'string' ? parsed.html : null,
+                            flags: JSON.stringify(flags),
+                            seen
+                        })
+                        if (res.changes > 0) {
+                            added++
+                            const messageRowId = Number(res.lastInsertRowid)
+                            for (const att of parsed.attachments || []) {
+                                const attRes = insertAtt.run({
+                                    message_id: messageRowId,
+                                    filename: att.filename || null,
+                                    content_type: att.contentType || null,
+                                    size: att.size || null,
+                                    content_id: att.contentId || null
+                                })
+                                if (att.content) {
+                                    const dir = join(app.getPath('userData'), 'attachments')
+                                    mkdirSync(dir, { recursive: true })
+                                    writeFileSync(join(dir, String(Number(attRes.lastInsertRowid))), att.content)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            lock.release()
+        }
+    } finally {
+        await client.logout().catch(() => {})
+    }
+    return { added, syncedAt }
+}
+
 export async function setMessageSeen(messageId: number, seen: boolean): Promise<{ ok: true }> {
     const row = getDb()
         .prepare(

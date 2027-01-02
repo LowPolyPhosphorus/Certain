@@ -7,6 +7,7 @@ const api = {
   removeAccount: (id: number) => ipcRenderer.invoke('accounts:remove', id),
   appInfo: () => ipcRenderer.invoke('app:info'),
   syncAccount: (accountId: number, folderPath?: string) => ipcRenderer.invoke('mail:sync', accountId, folderPath),
+  refreshAccount: (accountId: number, folderPath?: string, sinceIso?: string) => ipcRenderer.invoke('mail:refresh', accountId, folderPath, sinceIso ?? ''),
   listMessages: (accountId?: number, folderPath?: string) => ipcRenderer.invoke('messages:list', accountId, folderPath),
   searchMessages: (query: string, accountId?: number) => ipcRenderer.invoke('messages:search', query, accountId),
   listTags: (messageId?: number) => ipcRenderer.invoke('tags:list', messageId),

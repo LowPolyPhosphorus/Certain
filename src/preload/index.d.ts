@@ -66,6 +66,7 @@ export interface Api {
   removeAccount: (id: number) => Promise<{ ok: true }>
   appInfo: () => Promise<AppInfo>
   syncAccount: (accountId: number, folderPath?: string) => Promise<{ added: number }>
+  refreshAccount: (accountId: number, folderPath?: string, sinceIso?: string) => Promise<{ added: number; syncedAt: string }>
   listAttachments: (messageId: number) => Promise<AttachmentRow[]>
   downloadAttachment: (id: number) => Promise<{ path: string }>
   listMessages: (accountId?: number, folderPath?: string) => Promise<MessageRow[]>

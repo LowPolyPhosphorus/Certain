@@ -58,6 +58,7 @@ function App(): React.JSX.Element {
   const [showNewLabel, setShowNewLabel] = useState(false)
   const [labelName, setLabelName] = useState('')
   const [labelColor, setLabelColor] = useState('#2e7d46')
+  const [lastSync, setLastSync] = useState<Record<string, string>>({})
   const [showMore, setShowMore] = useState(false)
   const [attachments, setAttachments] = useState<AttachmentRow[]>([])
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
@@ -212,13 +213,41 @@ function App(): React.JSX.Element {
         const r = await window.api.syncAccount(a.id)
         const s = await window.api.syncAccount(a.id, 'Sent')
         const p = await window.api.syncAccount(a.id, 'Spam')
-        const d = await window.api.syncAccount(a.id, 'Drafts')
+        setLastSync((prev) => ({ ...prev, INBOX: new Date().toISOString(), Semt: new Date().toISOString(), Spam: new Date().toISOString(), Drafts: new Date().toISOString() }))
+        const d = await window.api.syncAccount(a.id, 'Drafts') 
         total += r.added + s.added + p.added + d.added
       }
       await refresh()
       setStatus(`Sync done. ${total} new message(s).`)
     } catch (err) {
       setStatus(`Sync error: ${String(err)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onRefresh(): Promise<void> {
+    if (accounts.length === 0) {
+      setStatus('Add an account first.')
+      return
+    }
+    setBusy(true)
+    setStatus('Refreshing...')
+    try {
+      const now = new Date().toISOString()
+      let total = 0
+      for (const a of accounts) {
+        for (const f of [undefined, 'Sent', 'Spam', 'Drafts'] as const) {
+          const last = lastSync[f ?? 'INBOX'] || new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+          const r = await window.api.refreshAccount(a.id, f, last)
+          total += r.added
+          if (r.syncedAt) setLastSync((prev) => ({ ...prev, [f ?? 'INBOX']: r.syncedAt! }))
+        }
+      }
+      setStatus(`Refresh done. ${total} new message(s). Last: ${now.slice(11, 19)}`)
+      await refresh()
+    } catch (err) {
+      setStatus(`Refresh error: ${String(err)}`)
     } finally {
       setBusy(false)
     }
@@ -482,7 +511,7 @@ function App(): React.JSX.Element {
         <section className="list-pane">
           <div className="pane-head">
             <div>{folder !== 'INBOX' ? folder: view === 'primary' ? 'Primary' : 'All Mail'}</div>
-            <button onClick={onSync} disabled={busy}>Sync</button>
+            <span className="pane-actions"><button onClick={onRefresh} disabled={busy}>Refresh</button><button onClick={onSync} disabled={busy}>Sync</button></span>
           </div>
           {shownMessages.length === 0 && <div className="muted pad">No messages. Add an account and sync.</div>}
           {shownMessages.map((m) => (

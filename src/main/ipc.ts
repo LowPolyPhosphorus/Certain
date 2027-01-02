@@ -1,7 +1,7 @@
 import { app, ipcMain } from 'electron'
 import { getDb } from './db'
 import { deleteSecret } from './store'
-import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage, snoozeMessage, downloadAttachment } from './imap'
+import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage, snoozeMessage, downloadAttachment, refreshAccount } from './imap'
 import { saveDraft, sendMail } from './mail'
 
 export function registerIpc(): void {
@@ -28,6 +28,10 @@ export function registerIpc(): void {
 
     ipcMain.handle('mail:sync', async (_default, accountId: number, folderPath?: string) => {
         return await syncAccount(accountId, folderPath)
+    })
+
+    ipcMain.handle('mail:refresh', async (_default, accountId: number, folderPath: string | undefined, sinceIso: string) => {
+        return await refreshAccount(accountId, folderPath ?? 'INBOX', sinceIso)
     })
 
     ipcMain.handle('messages:list', (_e, accountId?: number, folderPath?: string) => {
