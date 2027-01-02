@@ -15,6 +15,18 @@ export type AccountInput = {
     password: string
 }
 
+type AccountRow = {
+    id: number
+    name: string
+    email: string
+    imap_host: string
+    imap_port : number
+    smtp_host: string
+    smtp_port: number
+    username: string
+    created_at: string
+}
+
 export function requireTls(host: string, port: number): boolean {
     const isLocal = ['localhost', '127.0.0.1', '::1'].includes(host)
     const secure = port === 993
@@ -45,20 +57,19 @@ export async function addAccount(input: AccountInput): Promise<number> {
     try {
         await client.connect()
         await client.logout()
-    } catch (err: any) {
+    } catch (err: unknown) {
+        const e = err as { response?: unknown; serverResponseCode?: string; message?: string }
         const detail =
-            typeof err?.response === 'string'
-                ? err.response
-                : err?.response?.text || err?.serverResponseCode || err?.message || String(err)
+            typeof e.response === 'string'
+                ? e.response
+                : (e.response as { text?: string } | undefined)?.text || e.serverResponseCode || e.message || String(err)
         const smtp = await verifySmtp({
             host: input.smtpHost,
             port: input.smtpPort,
             user,
             pass
         })
-        throw new Error(
-            `IMAP login failed: ${detail} | SMTP: ${smtp} | user=${JSON.stringify(user)} passLen=${pass.length}`
-        )
+        throw new Error(`IMAP login failed: ${detail} | SMTP: ${smtp} | user=${JSON.stringify(user)} passLen=${pass.length}`, { cause: err })
     }
     const info = getDb()
         .prepare(
@@ -86,7 +97,7 @@ function unsnoozeDue(accountId: number): void {
 }
 
 export async function syncAccount(accountId: number, folderPath: string = 'INBOX'): Promise<{ added: number }> {
-    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as any
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as AccountRow | undefined    
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${accountId}:password`)
     if(!password) throw new Error('No password stored for account')
@@ -218,7 +229,7 @@ export async function setMessageSeen(messageId: number, seen: boolean): Promise<
         getDb().prepare('UPDATE messages SET seen = ? WHERE id = ?').run(seen ? 1 : 0, messageId)
         return { ok: true }
     } 
-    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as AccountRow | undefined    
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${row.account_id}:password`)
     if (!password) throw new Error('No password stored for account')
@@ -263,7 +274,7 @@ export async function archiveMessage(messageId: number): Promise<{ ok: true }> {
         getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(f.id, messageId)
         return { ok: true }
     }
-    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as AccountRow | undefined    
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${row.account_id}:password`)
     if (!password) throw new Error('No password stored for account')
@@ -304,7 +315,7 @@ export async function snoozeMessage(messageId: number, until: string): Promise<{
         .get(messageId) as { id: number; uid: number; account_id: number; folder_path: string } | undefined
     if (!row) throw new Error('Message not found')
     if (row.folder_path === 'INBOX') {
-        const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
+        const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as AccountRow | undefined
         if (!account) throw new Error('Account not found')
         const password = getSecret(`account:${row.account_id}:password`)
         if (!password) throw new Error('No password stored for account')
@@ -348,7 +359,7 @@ export async function deleteMessage(messageId: number): Promise<{ ok: true }> {
         getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(f.id, messageId)
         return { ok: true }
     }
-    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as any
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(row.account_id) as AccountRow | undefined
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${row.account_id}:password`)
     if (!password) throw new Error('No password is stored for account')

@@ -11,6 +11,18 @@ export type SendInput = {
     text: string
 }
 
+type AccountRow = {
+    id: number
+    name: string
+    email: string
+    imap_host: string
+    imap_port : number
+    smtp_host: string
+    smtp_port: number
+    username: string
+    created_at: string
+}
+
 export async function verifySmtp(input: {
     host: string
     port: number
@@ -26,12 +38,13 @@ export async function verifySmtp(input: {
     try {
         await transporter.verify()
         return 'ok'
-    } catch (err: any) {
-        return err?.message || String(err)
+    } catch (err: unknown) {
+        const e = err as { message?: string }
+        return e.message || String(err)
     }
 }
 
-async function appendCopy(account: any, password: string, raw: Buffer, kind: 'Sent' | 'Drafts'): Promise<void> {
+async function appendCopy(account: AccountRow, password: string, raw: Buffer, kind: 'Sent' | 'Drafts'): Promise<void> {
     const client = new ImapFlow({
         host: account.imap_host,
         port: Number(account.imap_port),
@@ -52,7 +65,7 @@ async function appendCopy(account: any, password: string, raw: Buffer, kind: 'Se
 }
 
 export async function sendMail(input: SendInput): Promise<{ ok: true }> {
-    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as any
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as AccountRow | undefined
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${input.accountId}:password`)
     if(!password) throw new Error('No password stored for account')
@@ -82,7 +95,7 @@ export async function sendMail(input: SendInput): Promise<{ ok: true }> {
 }
 
 export async function saveDraft(input: SendInput): Promise<{ ok: true }> {
-    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as any
+    const account = getDb().prepare('SELECT * FROM accounts WHERE id = ?').get(input.accountId) as AccountRow | undefined
     if (!account) throw new Error('Account not found')
     const password = getSecret(`account:${input.accountId}:password`)
     if (!password) throw new Error('No password stored for account')
