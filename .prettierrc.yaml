@@ -1,4 +1,8 @@
-singleQuote: true
-semi: false
-printWidth: 100
-trailingComma: none
+endOfLine: auto
+tabWidth: 2
+overrides: 
+  - files: ["src/main/**/*.ts", "src/main/**/*.ts"]
+    options:
+      tabWidth: 4
+      singleQuote: true
+      semi: false
