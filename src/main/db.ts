@@ -113,9 +113,13 @@ export function initDb(): Database.Database {
         `)
         try {
             db.exec('ALTER TABLE messages ADD COLUMN to_address TEXT')
-        } catch {}
+        } catch {
+            // column exists
+        }
         try {
             db.exec('ALTER TABLE messages ADD COLUMN snoozed_until TEXT')
-        } catch {}
+        } catch {
+            // column exists 
+        }
         return db
 }
