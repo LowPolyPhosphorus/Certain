@@ -3,7 +3,6 @@ import { getDb } from './db'
 import { deleteSecret } from './store'
 import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage, snoozeMessage } from './imap'
 import { saveDraft, sendMail } from './mail'
-import _default from 'mailparser'
 
 export function registerIpc(): void {
     ipcMain.handle('accounts:list', () => {

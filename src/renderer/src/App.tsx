@@ -68,6 +68,10 @@ function App(): React.JSX.Element {
   const [sidebarOrder, setSidebarOrder] = useState<string[]>(['compose', 'inbox', 'drafts', 'sent', 'trash', 'archive', 'snoozed', 'spam', 'primary', 'allmail'])
   const [topbarOrder, setTopbarOrder] = useState<string[]>(['search', 'gear', 'profile'])
 
+  async function loadLabels(id?: number): Promise<void> {
+    setLabels(await window.api.listTags(id))
+  }
+
   async function refresh(accountId?: number | 'all', folderPath: string = folder): Promise<void> {
     const id = accountId === undefined ? activeAccountId : accountId
     const [a, m] = await Promise.all([
@@ -147,10 +151,18 @@ function App(): React.JSX.Element {
   }
 
   useEffect(() => {
-    void refresh('all').catch((e) => setStatus(String(e)))
+    void (async () => {
+      try {
+        const [a, m] = await Promise.all([window.api.listAccounts(), window.api.listMessages(), window.api.listTags()])
+        setAccounts(a)
+        setMessages(m)
+        if (a.length > 0) setSendAccountId(a[0].id)
+      } catch (e) {
+        setStatus(String(e))
+      }
+    })()
     void window.api.appInfo().then(setAppInfo).catch(() => {})
     void window.api.getLayout().then((l) => { const layout = l as { sidebarOrder?: string[]; topbarOrder?: string[] } | null; if (Array.isArray(layout?.sidebarOrder)) setSidebarOrder(layout.sidebarOrder); if (Array.isArray(layout?.topbarOrder)) setTopbarOrder(layout.topbarOrder) }).catch(() => {})
-    setSidebarOrder((prev) => prev.includes('snoozed') ? prev : [...prev.slice(0, prev.indexOf('archive') + 1), 'snoozed', ...prev.slice(prev.indexOf('archive') + 1)])
   }, [])
 
   async function onAddAccount(e: React.FormEvent): Promise<void> {
@@ -255,6 +267,7 @@ function App(): React.JSX.Element {
     setBusy(true)
     try {
       await window.api.saveDraft({ accountId: Number(sendAccountId), ...compose })
+      if (editingDraftId) await window.api.deleteMessage(editingDraftId)
       setCompose({ to: '', subject: '', text: '' })
       setShowCompose(false)
       setEditingDraftId(null)
@@ -363,10 +376,6 @@ function App(): React.JSX.Element {
       text: `\n\n--- Forwarded message ---\n${selected.body_text || ''}`
     })
     setShowCompose(true)
-  }
-
-  async function loadLabels(id?: number): Promise<void> {
-    setLabels(await window.api.listTags(id))
   }
 
   async function onShowTag(name: string): Promise<void> {
