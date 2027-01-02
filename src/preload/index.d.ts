@@ -41,6 +41,13 @@ export type TagRow = {
   applied?: number
 }
 
+export type AttachmentRow = {
+  id: number
+  filename: string | null
+  content_type: string | null
+  size: number | null
+}
+
 export type AppInfo = {
   version: string
   userData: string
@@ -56,9 +63,11 @@ export type SendInput = {
 export interface Api {
   listAccounts: () => Promise<AccountRow[]>
   addAccount: (input: AccountInput) => Promise<{ id: number }>
-  removeAccount: (id: nunmber) => Promise<{ ok: true }>
+  removeAccount: (id: number) => Promise<{ ok: true }>
   appInfo: () => Promise<AppInfo>
   syncAccount: (accountId: number, folderPath?: string) => Promise<{ added: number }>
+  listAttachments: (messageId: number) => Promise<AttachmentRow[]>
+  downloadAttachment: (id: number) => Promise<{ path: string }>
   listMessages: (accountId?: number, folderPath?: string) => Promise<MessageRow[]>
   searchMessages: (query: string, accountId?: number) => Promise<MessageRow[]>
   listTags: (messageId?: number) => Promise<TagRow[]>

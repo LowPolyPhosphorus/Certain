@@ -3,6 +3,9 @@ import { simpleParser } from 'mailparser'
 import { getDb } from './db'
 import { getSecret, saveSecret } from './store'
 import { verifySmtp } from './mail'
+import { app } from 'electron'
+import { join } from 'path'
+import { mkdirSync, readFileSync, copyFileSync, writeFileSync } from 'fs'
 
 export type AccountInput = {
     name: string
@@ -41,6 +44,13 @@ async function serverFolderPath(client: ImapFlow, localPath: string): Promise<st
     if (localPath === 'Drafts') return (await client.list()).find((b) => b.specialUse === '\\Drafts' || /draft/i.test(b.path))?.path ?? 'Drafts'    
     if (localPath === 'Spam') return (await client.list()).find((b) => b.specialUse === '\\Junk' || /spam/i.test(b.path))?.path ?? 'Spam'
     return localPath
+}
+
+export type AttachmentRow = {
+    id: number
+    filename: string | null
+    content_type: string | null
+    size: number | null
 }
 
 export async function addAccount(input: AccountInput): Promise<number> {
@@ -197,13 +207,18 @@ export async function syncAccount(accountId: number, folderPath: string = 'INBOX
                     added++
                     const messageRowId = Number(res.lastInsertRowid)
                     for (const att of parsed.attachments || []) {
-                        insertAtt.run({
+                        const attRes = insertAtt.run({
                             message_id: messageRowId,
                             filename: att.filename || null,
                             content_type: att.contentType || null,
                             size: att.size || null,
                             content_id: att.contentId || null
                         })
+                        if (att.content) {
+                            const dir = join(app.getPath('userData'), 'attachments')
+                            mkdirSync(dir, { recursive: true })
+                            writeFileSync(join(dir, String(Number(attRes.lastInsertRowid))), att.content)
+                        }
                     }
                 }
             }
@@ -395,4 +410,19 @@ export async function deleteMessage(messageId: number): Promise<{ ok: true }> {
     const trashFolder = getDb().prepare(`SELECT id FROM folders WHERE account_id = ? AND path = ?`).get(row.account_id, 'Trash') as { id: number }
     getDb().prepare('UPDATE messages SET folder_id = ? WHERE id = ?').run(trashFolder.id, messageId)
     return { ok: true }
+}
+
+export async function downloadAttachment(id: number): Promise<{ path: string }> {
+    const att = getDb().prepare('SELECT * FROM attachments WHERE id = ?').get(id) as { id: number; filename: string | null; content_type: string | null } | undefined
+    if (!att) throw new Error('Attachment not found')
+    const src = join(app.getPath('userData'), 'attachments', String(id))
+    const name = (att.filename || `attachment-${id}`).replace(/[\\/:*?"<>|]/g, '_')
+    const dest = join(app.getPath('downloads'), name)
+    try {
+        copyFileSync(src, dest)
+    } catch {
+        readFileSync(src)
+        throw new Error('Attachment file missing. Resync the folder to fetch it again.')
+    }
+    return { path: dest }
 }

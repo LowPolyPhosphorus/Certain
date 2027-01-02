@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AccountRow, MessageRow, TagRow } from '../../preload/index.d'
+import type { AccountRow, MessageRow, TagRow, AttachmentRow } from '../../preload/index.d'
 import logoUrl from './assets/logo.svg'
 import inboxIcon from './assets/icons/inbox-icon.png'
 import inboxIconGreen from './assets/icons/inbox-icon-green.png'
@@ -59,6 +59,7 @@ function App(): React.JSX.Element {
   const [labelName, setLabelName] = useState('')
   const [labelColor, setLabelColor] = useState('#2e7d46')
   const [showMore, setShowMore] = useState(false)
+  const [attachments, setAttachments] = useState<AttachmentRow[]>([])
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null)
   const [listWidth, setListWidth] = useState(360)
   const [showSettings, setShowSettings] = useState(false)
@@ -291,10 +292,23 @@ function App(): React.JSX.Element {
     }
     setSelected(m)
     setShowMore(false)
+    setAttachments(await window.api.listAttachments(m?.id ?? -1))
     void loadLabels(m?.id)
     if (m && !m.seen) {
       setMessages((prev) => prev.map((x) => (x.id === id ? { ...x, seen: 1 } : x)))
       window.api.setMessageSeen(id, true).catch((err) => setStatus(`Error: ${String(err)}`))
+    }
+  }
+
+  async function onDownload(att: AttachmentRow): Promise<void> {
+    setBusy(true)
+    try {
+      const r = await window.api.downloadAttachment(att.id)
+      setStatus(`Saved to ${r.path}`)
+    } catch (err) {
+      setStatus(`Error: ${String(err)}`)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -531,6 +545,13 @@ function App(): React.JSX.Element {
                 <iframe className="msg-body" sandbox="" title="message" srcDoc={selected.body_html} />
               ) : (
                 <pre className="msg-body-text">{selected.body_text || ''}</pre>
+              )}
+              {attachments.length > 0 && (
+                <div className="att-list">
+                  {attachments.map((a) => (
+                    <button key={a.id} className="att-row" disabled={busy} onClick={() => void onDownload(a)}>{a.filename || 'attachment'} ({a.size ? Math.round(a.size / 1024) + ' KB' : ''})</button>
+                  ))}
+                </div>
               )}
             </div>
           )}

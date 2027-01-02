@@ -1,7 +1,7 @@
 import { app, ipcMain } from 'electron'
 import { getDb } from './db'
 import { deleteSecret } from './store'
-import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage, snoozeMessage } from './imap'
+import { addAccount, syncAccount, setMessageSeen, archiveMessage, deleteMessage, snoozeMessage, downloadAttachment } from './imap'
 import { saveDraft, sendMail } from './mail'
 
 export function registerIpc(): void {
@@ -88,6 +88,14 @@ export function registerIpc(): void {
 
     ipcMain.handle('messages:get', (_e, id: number) => {
         return getDb().prepare('SELECT * FROM messages WHERE id = ?').get(id)
+    })
+
+    ipcMain.handle('attachments:list', (_e, messageId: number) => {
+        return getDb().prepare('SELECT id, filename, content_type, size FROM attachments WHERE message_id = ? ORDER BY id').all(messageId)
+    })
+
+    ipcMain.handle('attachments:download', async (_e, id: number) => {
+        return await downloadAttachment(id)
     })
 
     ipcMain.handle('layout:get', () => {
